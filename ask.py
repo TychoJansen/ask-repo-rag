@@ -1,0 +1,127 @@
+"""Answer a question about scikit-learn's decision tree code, with links to the source.
+
+How to run:
+    uv run ask.py --prompt v3 "your question"
+"""
+
+import argparse
+from typing import Any
+
+import chromadb
+import ollama
+
+from config import CHAT_MODEL, COLLECTION, COMMIT, CONTEXT_SIZE, DATABASE, EMBED_MODEL, PROMPTS, TEMPERATURE, TOP_K
+from logger import logger
+
+# The text of a chunk, and its metadata: path, name, start and end
+Chunk = tuple[str, dict[str, Any]]
+
+
+def retrieve(question: str, chunk_count: int = TOP_K) -> list[Chunk]:
+    """Find the chunks that best match the question.
+
+    Args:
+        question: The question to search for.
+        chunk_count: How many chunks to return.
+
+    Returns:
+        The chunks as (text, metadata), best match first.
+
+    Raises:
+        chromadb.errors.NotFoundError: If the index does not exist yet.
+        ollama.ResponseError: If the model is not installed.
+        ConnectionError: If Ollama is not running.
+    """
+    logger.debug("Searching the %d best chunks with %s", chunk_count, EMBED_MODEL)
+    vector = ollama.embed(model=EMBED_MODEL, input=question)["embeddings"][0]
+    collection = chromadb.PersistentClient(path=DATABASE).get_collection(COLLECTION)
+    result = collection.query(query_embeddings=[vector], n_results=chunk_count)
+    for chunk_id, distance in zip(result["ids"][0], result["distances"][0]):
+        logger.debug("Found %s (distance %.3f)", chunk_id, distance)
+    return list(zip(result["documents"][0], result["metadatas"][0]))
+
+
+def build_prompt(version: str, question: str, chunks: list[Chunk]) -> str:
+    """Fill in the template prompts/<version>.txt.
+
+    Args:
+        version: The prompt version, such as "v3".
+        question: The question to answer.
+        chunks: The retrieved code to answer it with.
+
+    Returns:
+        The complete prompt for the chat model.
+
+    Raises:
+        FileNotFoundError: If the prompt version does not exist.
+    """
+    code = "\n\n".join(f"File: {m['path']} ({m['name']})\n{text}" for text, m in chunks)
+    template = (PROMPTS / f"{version}.txt").read_text(encoding="utf-8")
+    return template.replace("{question}", question).replace("{code}", code)
+
+
+def generate(prompt: str) -> str:
+    """Let the chat model answer.
+
+    Args:
+        prompt: The complete prompt.
+
+    Returns:
+        The answer of the model.
+
+    Raises:
+        ollama.ResponseError: If the model is not installed.
+        ConnectionError: If Ollama is not running.
+    """
+    logger.debug("Prompt sent to %s:\n%s", CHAT_MODEL, prompt)
+    response = ollama.chat(
+        model=CHAT_MODEL,
+        messages=[{"role": "user", "content": prompt}],
+        think=False,
+        options={"temperature": TEMPERATURE, "num_ctx": CONTEXT_SIZE},
+    )
+    logger.debug("Tokens: %s in, %s out", response["prompt_eval_count"], response["eval_count"])
+    return response["message"]["content"]
+
+
+def main() -> None:
+    """Read the command line, find code and show the answer.
+
+    Args:
+        None.
+
+    Returns:
+        None.
+
+    Raises:
+        SystemExit: If the command line arguments are invalid.
+        chromadb.errors.NotFoundError: If the index does not exist yet.
+        ollama.ResponseError: If the model is not installed.
+        ConnectionError: If Ollama is not running.
+    """
+    versions = sorted(p.stem for p in PROMPTS.glob("*.txt"))
+    parser = argparse.ArgumentParser(description="Ask a question about scikit-learn's decision tree code.")
+    parser.add_argument("--prompt", choices=versions, default="v1", help="prompt version (default: v1)")
+    parser.add_argument("question", nargs="+")
+    args = parser.parse_args()
+    question = " ".join(args.question)
+
+    logger.info("QUESTION (prompt %s)\n%s", args.prompt, question)
+    chunks = retrieve(question)
+    logger.info("\nRETRIEVED CODE")
+    for _, m in chunks:
+        logger.info(
+            "- %s: https://github.com/scikit-learn/scikit-learn/blob/%s/%s#L%d-L%d",
+            m["name"],
+            COMMIT,
+            m["path"],
+            m["start"],
+            m["end"],
+        )
+
+    answer = generate(build_prompt(args.prompt, question, chunks))
+    logger.info("\nANSWER\n%s", answer)
+
+
+if __name__ == "__main__":
+    main()
