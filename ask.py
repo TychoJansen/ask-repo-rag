@@ -5,12 +5,24 @@ How to run:
 """
 
 import argparse
+from collections.abc import Iterator
 from typing import Any
 
 import chromadb
 import ollama
 
-from config import CHAT_MODEL, COLLECTION, COMMIT, CONTEXT_SIZE, DATABASE, EMBED_MODEL, PROMPTS, TEMPERATURE, TOP_K
+from config import (
+    CHAT_MODEL,
+    COLLECTION,
+    COMMIT,
+    CONTEXT_SIZE,
+    DATABASE,
+    DEFAULT_PROMPT,
+    EMBED_MODEL,
+    PROMPTS,
+    TEMPERATURE,
+    TOP_K,
+)
 from logger import logger
 
 # The text of a chunk, and its metadata: path, name, start and end
@@ -60,8 +72,35 @@ def build_prompt(version: str, question: str, chunks: list[Chunk]) -> str:
     return template.replace("{question}", question).replace("{code}", code)
 
 
+def stream_answer(prompt: str) -> Iterator[str]:
+    """Let the chat model answer, piece by piece.
+
+    Args:
+        prompt: The complete prompt.
+
+    Yields:
+        The next piece of the answer.
+
+    Raises:
+        ollama.ResponseError: If the model is not installed.
+        ConnectionError: If Ollama is not running.
+    """
+    logger.debug("Prompt sent to %s:\n%s", CHAT_MODEL, prompt)
+    parts = ollama.chat(
+        model=CHAT_MODEL,
+        messages=[{"role": "user", "content": prompt}],
+        think=False,
+        options={"temperature": TEMPERATURE, "num_ctx": CONTEXT_SIZE},
+        stream=True,
+    )
+    for part in parts:
+        yield part["message"]["content"]
+        if part["done"]:
+            logger.debug("Tokens: %s in, %s out", part["prompt_eval_count"], part["eval_count"])
+
+
 def generate(prompt: str) -> str:
-    """Let the chat model answer.
+    """Let the chat model answer, and wait for the complete answer.
 
     Args:
         prompt: The complete prompt.
@@ -73,15 +112,31 @@ def generate(prompt: str) -> str:
         ollama.ResponseError: If the model is not installed.
         ConnectionError: If Ollama is not running.
     """
-    logger.debug("Prompt sent to %s:\n%s", CHAT_MODEL, prompt)
-    response = ollama.chat(
-        model=CHAT_MODEL,
-        messages=[{"role": "user", "content": prompt}],
-        think=False,
-        options={"temperature": TEMPERATURE, "num_ctx": CONTEXT_SIZE},
-    )
-    logger.debug("Tokens: %s in, %s out", response["prompt_eval_count"], response["eval_count"])
-    return response["message"]["content"]
+    return "".join(stream_answer(prompt))
+
+
+def show_sources(chunks: list[Chunk]) -> None:
+    """Show a link to the source lines of every chunk.
+
+    Args:
+        chunks: The retrieved chunks.
+
+    Returns:
+        None.
+
+    Raises:
+        None.
+    """
+    logger.info("\nRETRIEVED CODE")
+    for _, m in chunks:
+        logger.info(
+            "- %s: https://github.com/scikit-learn/scikit-learn/blob/%s/%s#L%d-L%d",
+            m["name"],
+            COMMIT,
+            m["path"],
+            m["start"],
+            m["end"],
+        )
 
 
 def main() -> None:
@@ -101,23 +156,16 @@ def main() -> None:
     """
     versions = sorted(p.stem for p in PROMPTS.glob("*.txt"))
     parser = argparse.ArgumentParser(description="Ask a question about scikit-learn's decision tree code.")
-    parser.add_argument("--prompt", choices=versions, default="v1", help="prompt version (default: v1)")
+    parser.add_argument(
+        "--prompt", choices=versions, default=DEFAULT_PROMPT, help="prompt version (default: %(default)s)"
+    )
     parser.add_argument("question", nargs="+")
     args = parser.parse_args()
     question = " ".join(args.question)
 
     logger.info("QUESTION (prompt %s)\n%s", args.prompt, question)
     chunks = retrieve(question)
-    logger.info("\nRETRIEVED CODE")
-    for _, m in chunks:
-        logger.info(
-            "- %s: https://github.com/scikit-learn/scikit-learn/blob/%s/%s#L%d-L%d",
-            m["name"],
-            COMMIT,
-            m["path"],
-            m["start"],
-            m["end"],
-        )
+    show_sources(chunks)
 
     answer = generate(build_prompt(args.prompt, question, chunks))
     logger.info("\nANSWER\n%s", answer)

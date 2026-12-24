@@ -235,7 +235,7 @@ wheels = [
 ]
 
 [[package]]
-name = "ask-sklearn-tree"
+name = "ask-repo-rag"
 version = "1.0.0"
 source = { virtual = "." }
 dependencies = [

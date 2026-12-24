@@ -47,7 +47,8 @@ The scikit-learn commit is fixed, because the test set depends on its line numbe
 
 | What | Command |
 |---|---|
-| Ask a question | `uv run ask.py --prompt v3 "your question"` |
+| Chat with the bot | `uv run chat.py` |
+| Ask one question | `uv run ask.py "your question"` |
 | Test a prompt version | `uv run evaluate.py --prompt v3` |
 | Test with another number of chunks | `uv run evaluate.py --prompt v3 --chunks 5` |
 | Add up the scores | `uv run scores.py` |
