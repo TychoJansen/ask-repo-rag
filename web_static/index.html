@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111a17">
+  <title>Ask Repo — understand code, faster</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="Ask Repo home">
+        <span class="brand-mark">✳</span><span>ask<span class="brand-light">repo</span><small>GITHUB CODE INTELLIGENCE</small></span>
+      </a>
+      <div class="side-section">
+        <div class="eyebrow">YOUR WORKSPACE <span class="side-dot"></span></div>
+        <div class="workspace-card">
+          <div class="workspace-icon">⌘</div>
+          <div><strong>Repository explorer</strong><small>Local workspace</small></div>
+          <span class="workspace-check">✓</span>
+        </div>
+      </div>
+      <div class="side-section controls">
+        <label class="eyebrow" for="source">INDEXED REPOSITORY</label>
+        <select id="source" disabled><option>Loading indexes…</option></select>
+        <div id="source-detail" class="source-detail">Your indexed code will appear here.</div>
+        <label class="eyebrow prompt-label" for="prompt">PROMPT VERSION</label>
+        <select id="prompt" disabled></select>
+      </div>
+      <div class="sidebar-bottom">
+        <div class="local-badge"><span></span> RUNS LOCALLY WITH OLLAMA</div>
+        <p>Your questions stay on your machine.</p>
+        <div class="side-footer">ASK REPO <span>✳</span> BUILT FOR CURIOSITY</div>
+      </div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div><span class="top-muted">WORKSPACE</span><span class="top-slash">/</span><strong>Ask a question</strong></div>
+        <span class="top-status"><span></span> YOUR CODE, IN CONTEXT</span>
+      </header>
+      <div class="main-content">
+        <div class="page-label"><span></span> YOUR CODEBASE, EXPLAINED</div>
+        <section class="intro">
+          <div class="intro-copy">
+            <div class="intro-kicker">A LITTLE LESS SEARCHING. A LOT MORE BUILDING.</div>
+            <h1>Get to know<br>your <em>code.</em></h1>
+            <p>Ask a question about your repository. Get a clear answer, grounded in the actual source.</p>
+          </div>
+          <div class="illustration" aria-hidden="true">
+            <div class="orb orb-one"></div><div class="orb orb-two"></div>
+            <div class="code-card"><div class="code-head"><i></i><i></i><i></i><span>YOUR REPOSITORY</span></div><div class="code-lines"><b></b><b></b><b></b><b></b><b></b></div></div>
+            <div class="spark">✳</div><div class="float-tag">✦ &nbsp; CONTEXT FOUND</div>
+          </div>
+        </section>
+
+        <div class="section-heading"><div><span class="number">01 /</span><h2>Start exploring</h2></div><span class="heading-note">ASK ANYTHING ABOUT THE CODE</span></div>
+        <form id="question-form" class="composer">
+          <label for="question">What would you like to understand?</label>
+          <textarea id="question" rows="3" maxlength="4000" placeholder="e.g. How does the tree decide when to stop splitting?" required></textarea>
+          <div class="composer-bottom"><span><span class="tiny-spark">✳</span> Answers are grounded in your indexed code</span><button id="submit" type="submit" disabled>Ask repository <span>↗</span></button></div>
+        </form>
+        <div id="message" class="message" role="status" aria-live="polite"></div>
+        <section id="answer-section" class="answer-section" hidden>
+          <div class="section-heading"><div><span class="number">02 /</span><h2>The answer</h2></div><span id="answer-status" class="heading-note" aria-live="polite"></span></div>
+          <div class="answer-card"><div class="answer-label"><span>✳</span> REPOSITORY INSIGHT</div><div id="answer" class="answer-text"></div></div>
+          <div class="references-heading"><div><span class="number">↳</span> <strong>Retrieved sources</strong></div><span>CHECK THE CODE YOURSELF</span></div>
+          <div id="references" class="references"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

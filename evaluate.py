@@ -1,8 +1,8 @@
 """Test one prompt version on all test questions and save the answers.
 
 How to run:
-    uv run evaluate.py --prompt v4
-    uv run evaluate.py --prompt v4 --chunks 5
+    uv run evaluate.py --prompt v5
+    uv run evaluate.py --prompt v5 --chunks 5
 """
 
 import argparse
@@ -30,7 +30,7 @@ RANGE = re.compile(r"L?(\d+)(?:\s*(?:-|–|—|to|through)\s*(?:lines?\s+)?L?(\d
 # Finds quoted code that still has its line number, such as "592: if self.ccp_alpha == 0.0:"
 QUOTED_LINE = re.compile(r"^\s*(\d+): ", re.MULTILINE)
 # Finds a line range above copied code, such as "657-672" or "1955-1960 File: sklearn/tree/_classes.py"
-RANGE_ABOVE_CODE = re.compile(r"^\s*(\d+)[-?](\d+)(?=\s*$|\s+File:)", re.MULTILINE)
+RANGE_ABOVE_CODE = re.compile(r"^\s*(\d+)[-–](\d+)(?=\s*$|\s+File:)", re.MULTILINE)
 
 
 def create_retrieval_id(questions: list[dict[str, Any]], chunk_count: int) -> str:

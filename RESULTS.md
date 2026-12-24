@@ -1,6 +1,6 @@
 # Results
 
-**Best setup tested: prompt v4 with 10 chunks.** It answered all 8 answerable questions correctly and refused all 4 unanswerable
+**Best setup tested: prompt v4 or v5 with 10 chunks.** Both answered all 8 answerable questions correctly and refused all 4 unanswerable
 ones. 7 of 8 answerable questions had correct citations.
 
 ## Purpose of each prompt
@@ -10,8 +10,9 @@ ones. 7 of 8 answerable questions had correct citations.
 - **v3, grounding and refusal:** stops the model from guessing or using what it remembers about scikit-learn, and gives it a
   way to say the answer is missing.
 - **v4, quote first:** makes the model copy its evidence before it answers, so the answer is based on real lines of code.
+- **v5, any repo:** v4 without the name scikit-learn, so it can be used for every repo.
 
-v2 and v3 each add one idea to v1. v4 adds one idea to v3.
+v2 and v3 each add one idea to v1. v4 adds one idea to v3. v5 changes one phrase in v4.
 
 ## Test 1: v1, v2 and v3 with 5 chunks
 
@@ -37,14 +38,15 @@ Both runs use prompt v3.
 | Supported | 8 of 12 | 7 of 12 |
 | Time for 12 questions | about 11 min | about 20 min |
 
-## Test 3: v3 and v4 with 10 chunks
+## Test 3: v3, v4 and v5 with 10 chunks
 
-Both prompts got the same 10 chunks of code per question.
+All three prompts got the same 10 chunks of code per question.
 
 | Prompt | Correct | Correct citations | Refused | Supported | Cited lines were retrieved |
 |---|---|---|---|---|---|
 | [v3](prompts/v3.txt) | 8 of 8 | 6 of 8 | 4 of 4 | 7 of 12 | 6 of 8 |
 | [v4](prompts/v4.txt) | 8 of 8 | 7 of 8 | 4 of 4 | 9 of 12 | 9 of 9 |
+| [v5](prompts/v5.txt) | 8 of 8 | 7 of 8 | 4 of 4 | 9 of 12 | 9 of 10 |
 
 ## Findings
 
@@ -60,6 +62,8 @@ Both prompts got the same 10 chunks of code per question.
    citations from 6 to 7 of 8. All 28 lines that it copied with a line number were exact.
 6. **Unsupported claims are still the weakest point.** When code is missing, v4 says so, but in 2 of the 4 unanswerable
    questions it still guesses which file it is in.
+7. **The general prompt works as well as the scikit-learn one.** v4 and v5 have the same scores. v5 did copy 10 of its 73
+   lines with the wrong line number, all in one answer.
 
 ## Prompt log
 
@@ -69,6 +73,7 @@ Both prompts got the same 10 chunks of code per question.
 | v2 | v1 plus: cite the file and lines for every claim | v1 had correct citations for only 4 of 8 questions. Expected: about 6 | 5 of 8. One answer contradicts itself |
 | v3 | v1 plus: use only this code and say what is missing | v1 made claims that were not in the code. Expected: about 9 of 12 supported | 8 of 12 supported and 4 of 4 refused. One answer became wrong |
 | v4 | v3 plus: first copy at most 10 lines that answer the question | v3 still made claims that were not in the code. Expected: about 9 of 12 supported | 9 of 12 supported and 7 of 8 with correct citations. Once it copied 15 lines instead of 10 |
+| v5 | v4 with "about scikit-learn" changed to "about this project" | To use the prompt for every repo. Expected: the same scores as v4 | The same scores. All answers are worded differently |
 
 ## How it was measured
 
@@ -91,4 +96,5 @@ The full answers and scores are not in this repository yet. Only compare prompts
 - **Small test set:** with 12 questions, a difference of one or two answers can be chance.
 - **Scores are a judgement:** someone else could score an answer differently.
 - **Strict expected lines:** they point to the implementation. A docstring with the same information counts as not found.
-- **v1 and v2 were not tested with 10 chunks,** and v4 was not tested with 5. Only compare prompts within one test.
+- **Other repos were not measured.** All scores are for the scikit-learn test set only.
+- **v1 and v2 were not tested with 10 chunks,** and v4 and v5 were not tested with 5. Only compare prompts within one test.

@@ -10,6 +10,8 @@ env/
 database/
 cache/
 scikit-learn/
+repos/
 __pycache__/
 *.log
 results/
+pytest/

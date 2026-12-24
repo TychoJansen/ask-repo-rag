@@ -1,7 +1,7 @@
 [project]
 name = "ask-repo-rag"
 version = "1.0.0"
-description = "Ask questions about scikit-learn's decision tree code and get links to the source lines"
+description = "Ask questions about the code of a Python repo and get links to the source lines"
 authors = [
     {name = "Tycho Jansen", email = "tycho.jansen@live.nl"}
 ]
@@ -9,7 +9,9 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "chromadb>=1.5.9,<2",
+    "fastapi>=0.115,<1",
     "ollama>=0.6.5,<0.7",
+    "uvicorn>=0.30,<1",
 ]
 
 [tool.uv]
