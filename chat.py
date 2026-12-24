@@ -17,7 +17,7 @@ def answer_question(version: str, question: str) -> None:
     """Find code for one question and show the answer while it is being written.
 
     Args:
-        version: The prompt version, such as "v3".
+        version: The prompt version, such as "v4".
         question: The question to answer.
 
     Returns:

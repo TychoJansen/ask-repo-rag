@@ -1,8 +1,8 @@
 """Test one prompt version on all test questions and save the answers.
 
 How to run:
-    uv run evaluate.py --prompt v3
-    uv run evaluate.py --prompt v3 --chunks 5
+    uv run evaluate.py --prompt v4
+    uv run evaluate.py --prompt v4 --chunks 5
 """
 
 import argparse
@@ -29,6 +29,8 @@ CITATION = re.compile(rf"(?:\b[Ll]ines?\s+|\.py:|\b(?=L\d))({NUMBER}(?:{SEPARATO
 RANGE = re.compile(r"L?(\d+)(?:\s*(?:-|–|—|to|through)\s*(?:lines?\s+)?L?(\d+))?")
 # Finds quoted code that still has its line number, such as "592: if self.ccp_alpha == 0.0:"
 QUOTED_LINE = re.compile(r"^\s*(\d+): ", re.MULTILINE)
+# Finds a line range above copied code, such as "657-672" or "1955-1960 File: sklearn/tree/_classes.py"
+RANGE_ABOVE_CODE = re.compile(r"^\s*(\d+)[-?](\d+)(?=\s*$|\s+File:)", re.MULTILINE)
 
 
 def create_retrieval_id(questions: list[dict[str, Any]], chunk_count: int) -> str:
@@ -132,6 +134,7 @@ def find_cited_lines(answer: str) -> list[tuple[int, int]]:
     """
     answer = re.sub(r"[*`]", "", answer)  # so that "lines **592**" is found too
     found = {(int(n), int(n)) for n in QUOTED_LINE.findall(answer)}
+    found |= {(int(first), int(last)) for first, last in RANGE_ABOVE_CODE.findall(answer)}
     for citation in CITATION.findall(answer):
         found |= {(int(first), int(last or first)) for first, last in RANGE.findall(citation)}
     return sorted(found)

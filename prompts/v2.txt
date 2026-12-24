@@ -1,0 +1,10 @@
+Answer the question using this code.
+
+<code>
+{code}
+</code>
+
+For every claim about the code, cite the file and line numbers, like this: (_classes.py, lines X-Y).
+Copy the numbers printed in front of the code lines. Only cite lines that show what you claim.
+
+Question: {question}

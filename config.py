@@ -13,7 +13,7 @@ TEMPERATURE = 0  # 0 makes the answers as repeatable as possible
 CONTEXT_SIZE = 16384  # maximum number of tokens for the prompt and answer together
 
 # Prompt
-DEFAULT_PROMPT = "v3"  # used if no --prompt is given
+DEFAULT_PROMPT = "v4"  # used if no --prompt is given
 
 # Search
 TOP_K = 10  # chunks per question

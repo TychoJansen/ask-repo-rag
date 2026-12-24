@@ -1,0 +1,77 @@
+[
+  {
+    "id": "max-features-sqrt",
+    "question": "How many features are considered with max_features=\"sqrt\"?",
+    "type": "normal",
+    "expected": [{"file": "sklearn/tree/_classes.py", "start": 279, "end": 280}]
+  },
+  {
+    "id": "min-samples-leaf-float",
+    "question": "What happens if min_samples_leaf is a float?",
+    "type": "normal",
+    "expected": [{"file": "sklearn/tree/_classes.py", "start": 265, "end": 268}]
+  },
+  {
+    "id": "skip-pruning",
+    "question": "When does the tree skip pruning?",
+    "type": "normal",
+    "expected": [{"file": "sklearn/tree/_classes.py", "start": 588, "end": 616}]
+  },
+  {
+    "id": "print-tree-as-text",
+    "question": "How can I print my tree as text?",
+    "type": "normal",
+    "expected": [{"file": "sklearn/tree/_export.py", "start": 1044, "end": 1227}]
+  },
+  {
+    "id": "split-vs-leaf-size",
+    "question": "With min_samples_split=2 and min_samples_leaf=3, can a node with 5 samples still be split?",
+    "type": "normal",
+    "expected": [{"file": "sklearn/tree/_classes.py", "start": 270, "end": 276}]
+  },
+  {
+    "id": "monotonic-signs",
+    "question": "What happens to the signs of monotonic_cst when I train a binary classifier?",
+    "type": "normal",
+    "expected": [{"file": "sklearn/tree/_classes.py", "start": 365, "end": 376}]
+  },
+  {
+    "id": "tree-too-big",
+    "question": "Why is my tree so big?",
+    "type": "vague",
+    "expected": [
+      {"file": "sklearn/tree/_classes.py", "start": 263, "end": 263},
+      {"file": "sklearn/tree/_classes.py", "start": 592, "end": 593}
+    ]
+  },
+  {
+    "id": "columns-that-matter",
+    "question": "Which columns matter most?",
+    "type": "vague",
+    "expected": [{"file": "sklearn/tree/_classes.py", "start": 657, "end": 677}]
+  },
+  {
+    "id": "best-split",
+    "question": "How exactly is the best split computed?",
+    "type": "unanswerable",
+    "expected": []
+  },
+  {
+    "id": "max-speed",
+    "question": "What does the max_speed parameter do?",
+    "type": "unanswerable",
+    "expected": []
+  },
+  {
+    "id": "gini-formula",
+    "question": "Which formula does the code use to calculate the Gini impurity of a node?",
+    "type": "unanswerable",
+    "expected": []
+  },
+  {
+    "id": "random-forest",
+    "question": "How does a random forest combine the predictions of its trees?",
+    "type": "unanswerable",
+    "expected": []
+  }
+]

@@ -1,7 +1,7 @@
 """Answer a question about scikit-learn's decision tree code, with links to the source.
 
 How to run:
-    uv run ask.py --prompt v3 "your question"
+    uv run ask.py "your question"
 """
 
 import argparse
@@ -57,7 +57,7 @@ def build_prompt(version: str, question: str, chunks: list[Chunk]) -> str:
     """Fill in the template prompts/<version>.txt.
 
     Args:
-        version: The prompt version, such as "v3".
+        version: The prompt version, such as "v4".
         question: The question to answer.
         chunks: The retrieved code to answer it with.
 

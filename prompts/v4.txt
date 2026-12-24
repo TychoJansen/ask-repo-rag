@@ -1,0 +1,13 @@
+Answer the question using this code.
+
+<code>
+{code}
+</code>
+
+Use only this code, not what you already know about scikit-learn.
+If the code does not contain the answer, or only part of it, say clearly what is missing.
+
+First copy the lines that answer the question, at most 10, including their line numbers.
+Then answer using only what those lines show.
+
+Question: {question}

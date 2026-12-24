@@ -9,14 +9,17 @@ It is a small RAG app that runs locally with Ollama and ChromaDB, without paid A
 ## Example
 
 ```text
-$ uv run ask.py --prompt v3 "When does the tree skip pruning?"
+$ uv run ask.py "When does the tree skip pruning?"
 
 RETRIEVED CODE
 - BaseDecisionTree._prune_tree: https://github.com/scikit-learn/scikit-learn/blob/f8b5af7c3b8b4187b2f27417239a2cfda7e332d9/sklearn/tree/_classes.py#L588-L616
 ...
 
 ANSWER
-Based on the provided code, the tree skips pruning when the `ccp_alpha` parameter is set to **0.0**.
+The provided code shows that the tree skips pruning when `ccp_alpha` is set to 0.0.
+
+592:         if self.ccp_alpha == 0.0:
+593:             return
 ...
 ```
 
@@ -49,11 +52,11 @@ The scikit-learn commit is fixed, because the test set depends on its line numbe
 |---|---|
 | Chat with the bot | `uv run chat.py` |
 | Ask one question | `uv run ask.py "your question"` |
-| Test a prompt version | `uv run evaluate.py --prompt v3` |
-| Test with another number of chunks | `uv run evaluate.py --prompt v3 --chunks 5` |
+| Test a prompt version | `uv run evaluate.py --prompt v4` |
+| Test with another number of chunks | `uv run evaluate.py --prompt v4 --chunks 5` |
 | Add up the scores | `uv run scores.py` |
 
-To add a prompt version, create a file such as `prompts/v4.txt`. `{question}` and `{code}` are filled in automatically.
+To add a prompt version, create a file such as `prompts/v5.txt`. `{question}` and `{code}` are filled in automatically.
 After a test, fill in the empty scores in the new file in `results/`. `logs.log` shows every step, including the full
 prompts.
 
