@@ -1,0 +1,23 @@
+[project]
+name = "ask-repo-rag"
+version = "1.0.0"
+description = "Ask questions about scikit-learn's decision tree code and get links to the source lines"
+authors = [
+    {name = "Tycho Jansen", email = "tycho.jansen@live.nl"}
+]
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "chromadb>=1.5.9,<2",
+    "ollama>=0.6.5,<0.7",
+]
+
+[tool.uv]
+link-mode = "copy"    # hardlinks fail in OneDrive folders
+
+[tool.black]
+line-length = 120
+
+[tool.isort]
+profile = "black"
+line_length = 120

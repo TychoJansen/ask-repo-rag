@@ -1,0 +1,15 @@
+# Secrets and settings
+.env
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Other
+database/
+cache/
+scikit-learn/
+__pycache__/
+*.log
+results/
