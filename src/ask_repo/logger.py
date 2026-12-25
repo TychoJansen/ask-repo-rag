@@ -1,14 +1,14 @@
 """Log short messages to the terminal and the whole process to logs.log.
 
 How to use (this file is not run by itself):
-    from logger import logger
+    from ask_repo.logger import logger
 """
 
 import logging
 import sys
 from types import TracebackType
 
-LOG_FILE = "logs.log"
+from ask_repo.config import LOG_FILE
 
 logger = logging.getLogger("ask-repo-rag")
 logger.setLevel(logging.DEBUG)
@@ -19,6 +19,7 @@ terminal.setLevel(logging.INFO)
 logger.addHandler(terminal)
 
 # File: everything, including DEBUG. New runs are added at the end.
+LOG_FILE.parent.mkdir(exist_ok=True)
 file = logging.FileHandler(LOG_FILE, encoding="utf-8")
 file.setFormatter(logging.Formatter("%(asctime)s %(levelname)-8s %(module)s: %(message)s"))
 logger.addHandler(file)

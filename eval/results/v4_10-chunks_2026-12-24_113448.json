@@ -1,0 +1,506 @@
+{
+  "prompt_version": "v4",
+  "prompt_text": "Answer the question using this code.\n\n<code>\n{code}\n</code>\n\nUse only this code, not what you already know about scikit-learn.\nIf the code does not contain the answer, or only part of it, say clearly what is missing.\n\nFirst copy the lines that answer the question, at most 10, including their line numbers.\nThen answer using only what those lines show.\n\nQuestion: {question}\n",
+  "chat_model": "qwen3.5:4b",
+  "retrieval_id": "09a8121ee6ff",
+  "date": "2026-12-24T11:34:48",
+  "answers": [
+    {
+      "id": "max-features-sqrt",
+      "type": "normal",
+      "question": "How many features are considered with max_features=\"sqrt\"?",
+      "answer": "The code indicates that when `max_features` is set to `\"sqrt\"`, the number of features considered is the square root of the total number of features seen during fitting (`n_features_in_`).\n\nLines 1526–1527 (ExtraTreeClassifier) and lines 1829–1830 (ExtraTreeRegressor) show:\n- If `\"sqrt\"`, then `max_features = sqrt(n_features)`.\n- If `\"log2\"`, then `max_features = log2(n_features)`.\n\nIn the implementation logic found in `BaseDecisionTree._fit_validated` (lines 279–283):\n```python\nif isinstance(self.max_features, str):\n    if self.max_features == \"sqrt\":\n        max_features = max(1, int(np.sqrt(self.n_features_in_)))\n    elif self.max_features == \"log2\":\n        max_features = max(1, int(np.log2(self.n_features_in_)))\n```\n\nThus, the number of features considered is `max(1, int(sqrt(n_features_in_)))`.",
+      "retrieval_hit": true,
+      "retrieval_recall": 1.0,
+      "retrieved": [
+        "sklearn/tree/_classes.py:1519-1578",
+        "sklearn/tree/_classes.py:1639-1698",
+        "sklearn/tree/_classes.py:1816-1875",
+        "sklearn/tree/_classes.py:1163-1222",
+        "sklearn/tree/_classes.py:1223-1282",
+        "sklearn/tree/_classes.py:251-310",
+        "sklearn/tree/_classes.py:1876-1935",
+        "sklearn/tree/_classes.py:870-929",
+        "sklearn/tree/_classes.py:1720-1753",
+        "sklearn/tree/_classes.py:1983-2014"
+      ],
+      "cited_lines": [
+        [
+          279,
+          283
+        ],
+        [
+          1526,
+          1527
+        ],
+        [
+          1829,
+          1830
+        ]
+      ],
+      "cited_lines_not_retrieved": [],
+      "correct": true,
+      "refused": null,
+      "supported": true,
+      "citations_correct": true
+    },
+    {
+      "id": "min-samples-leaf-float",
+      "type": "normal",
+      "question": "What happens if min_samples_leaf is a float?",
+      "answer": "```code\nFile: sklearn/tree/_classes.py (BaseDecisionTree._fit_validated)\n265:         if isinstance(self.min_samples_leaf, numbers.Integral):\n266:             min_samples_leaf = self.min_samples_leaf\n267:         else:  # float\n268:             min_samples_leaf = ceil(self.min_samples_leaf * n_samples)\n```\n\nIf `min_samples_leaf` is a float, it is converted to an integer by multiplying it by the number of samples (`n_samples`) and then taking the ceiling of the result.",
+      "retrieval_hit": true,
+      "retrieval_recall": 1.0,
+      "retrieved": [
+        "sklearn/tree/_classes.py:251-310",
+        "sklearn/tree/_classes.py:1816-1875",
+        "sklearn/tree/_classes.py:1459-1518",
+        "sklearn/tree/_export.py:1092-1151",
+        "sklearn/tree/_classes.py:1756-1815",
+        "sklearn/tree/_classes.py:1103-1162",
+        "sklearn/tree/_classes.py:132-164",
+        "sklearn/tree/_classes.py:959-992",
+        "sklearn/tree/_classes.py:690-749",
+        "sklearn/tree/_classes.py:1983-2014"
+      ],
+      "cited_lines": [
+        [
+          265,
+          265
+        ],
+        [
+          266,
+          266
+        ],
+        [
+          267,
+          267
+        ],
+        [
+          268,
+          268
+        ]
+      ],
+      "cited_lines_not_retrieved": [],
+      "correct": true,
+      "refused": null,
+      "supported": true,
+      "citations_correct": true
+    },
+    {
+      "id": "skip-pruning",
+      "type": "normal",
+      "question": "When does the tree skip pruning?",
+      "answer": "The provided code shows that the tree skips pruning when `ccp_alpha` is set to 0.0.\n\n```python\n592:         if self.ccp_alpha == 0.0:\n593:             return\n```\n\nThis condition in the `_prune_tree` method causes the function to return immediately without performing any pruning operations.",
+      "retrieval_hit": true,
+      "retrieval_recall": 1.0,
+      "retrieved": [
+        "sklearn/tree/_classes.py:588-616",
+        "sklearn/tree/_classes.py:618-655",
+        "sklearn/tree/_classes.py:1579-1638",
+        "sklearn/tree/_export.py:97-156",
+        "sklearn/tree/_classes.py:431-486",
+        "sklearn/tree/_classes.py:1283-1342",
+        "sklearn/tree/_classes.py:1756-1815",
+        "sklearn/tree/_classes.py:1163-1222",
+        "sklearn/tree/_classes.py:810-869",
+        "sklearn/tree/_classes.py:994-1027"
+      ],
+      "cited_lines": [
+        [
+          592,
+          592
+        ],
+        [
+          593,
+          593
+        ]
+      ],
+      "cited_lines_not_retrieved": [],
+      "correct": true,
+      "refused": null,
+      "supported": true,
+      "citations_correct": true
+    },
+    {
+      "id": "print-tree-as-text",
+      "type": "normal",
+      "question": "How can I print my tree as text?",
+      "answer": "Based on the provided code, there isn't a direct method named `print_tree` in `_export.py`. However, the `export_text` function (lines 1152-1227) handles the logic to generate the text representation. To use it, you would typically call this function on your tree object (though the specific instantiation code isn't fully shown, the usage pattern is implied by the function definition).\n\nHere are the relevant lines showing how the text export is constructed:\n\n```python\nFile: sklearn/tree/_export.py (export_text)\n1152:         value_fmt = \"{}{} weights: {}\\n\"\n1153:         if not show_weights:\n1154:             value_fmt = \"{}{}{}\\n\"\n1155:     else:\n1156:         value_fmt = \"{}{} value: {}\\n\"\n1157: \n1158:     if feature_names is not None:\n1159:         feature_names_ = [\n1160:             feature_names[i] if i != _tree.TREE_UNDEFINED else None\n1161:             for i in tree_.feature\n1162:         ]\n1163:     else:\n1164:         feature_names_ = [\"feature_{}\".format(i) for i in tree_.feature]\n1165: \n1166:     report = StringIO()\n```\n\n**Answer:**\nTo print your tree as text, you need to use the `export_text` function (or similar logic found within it). This function initializes a `StringIO` object (`report`) and recursively traverses the tree using `print_tree_recurse`. It formats the output based on whether feature names are provided and whether weights should be shown. The final string is obtained via `report.getvalue()` (as seen in line 1227 of the same file, though not explicitly in the snippet provided, it is the standard return mechanism for such functions).\n\nThe core logic involves:\n1.  Defining formatting strings (`value_fmt`, `info_fmt`) based on options like `show_weights`.\n2.  Generating feature names if they aren't already provided (lines 1158-1164).\n3.  Creating a buffer (`report = StringIO()`) to collect the output.\n4.  Recursively writing node information and child branches to this buffer (lines 1184-1227).",
+      "retrieval_hit": true,
+      "retrieval_recall": 0.41,
+      "retrieved": [
+        "sklearn/tree/_export.py:1212-1227",
+        "sklearn/tree/_export.py:991-1005",
+        "sklearn/tree/_export.py:335-394",
+        "sklearn/tree/_export.py:531-556",
+        "sklearn/tree/_reingold_tilford.py:47-48",
+        "sklearn/tree/_export.py:90-91",
+        "sklearn/tree/_export.py:1152-1211",
+        "sklearn/tree/_export.py:245-272",
+        "sklearn/tree/_export.py:522-529",
+        "sklearn/tree/_export.py:448-449"
+      ],
+      "cited_lines": [
+        [
+          1152,
+          1152
+        ],
+        [
+          1152,
+          1227
+        ],
+        [
+          1153,
+          1153
+        ],
+        [
+          1154,
+          1154
+        ],
+        [
+          1155,
+          1155
+        ],
+        [
+          1156,
+          1156
+        ],
+        [
+          1157,
+          1157
+        ],
+        [
+          1158,
+          1158
+        ],
+        [
+          1158,
+          1164
+        ],
+        [
+          1159,
+          1159
+        ],
+        [
+          1160,
+          1160
+        ],
+        [
+          1161,
+          1161
+        ],
+        [
+          1162,
+          1162
+        ],
+        [
+          1163,
+          1163
+        ],
+        [
+          1164,
+          1164
+        ],
+        [
+          1165,
+          1165
+        ],
+        [
+          1166,
+          1166
+        ],
+        [
+          1184,
+          1227
+        ],
+        [
+          1227,
+          1227
+        ]
+      ],
+      "cited_lines_not_retrieved": [],
+      "correct": true,
+      "refused": null,
+      "supported": false,
+      "citations_correct": false
+    },
+    {
+      "id": "split-vs-leaf-size",
+      "type": "normal",
+      "question": "With min_samples_split=2 and min_samples_leaf=3, can a node with 5 samples still be split?",
+      "answer": "Based on the provided code, specifically in `BaseDecisionTree._fit_validated` (lines 276-277), a split is only considered if it leaves at least `min_samples_leaf` samples in each branch. The code enforces that `min_samples_split` must be at least twice `min_samples_leaf`.\n\nWith `min_samples_split=2` and `min_samples_leaf=3`, the condition on line 276 sets `min_samples_split = max(min_samples_split, 2 * min_samples_leaf)`, which results in `min_samples_split = 6`. This means a node requires at least 6 samples to be split.\n\nTherefore, a node with only 5 samples **cannot** be split.\n\n**Lines showing the logic:**\n```python\n276:         min_samples_split = max(min_samples_split, 2 * min_samples_leaf)\n```",
+      "retrieval_hit": true,
+      "retrieval_recall": 1.0,
+      "retrieved": [
+        "sklearn/tree/_classes.py:690-749",
+        "sklearn/tree/_classes.py:1459-1518",
+        "sklearn/tree/_classes.py:1756-1815",
+        "sklearn/tree/_classes.py:1103-1162",
+        "sklearn/tree/_classes.py:959-992",
+        "sklearn/tree/_classes.py:132-164",
+        "sklearn/tree/_classes.py:1816-1875",
+        "sklearn/tree/_classes.py:1720-1753",
+        "sklearn/tree/_classes.py:1983-2014",
+        "sklearn/tree/_classes.py:251-310"
+      ],
+      "cited_lines": [
+        [
+          276,
+          276
+        ],
+        [
+          276,
+          277
+        ]
+      ],
+      "cited_lines_not_retrieved": [],
+      "correct": true,
+      "refused": null,
+      "supported": true,
+      "citations_correct": true
+    },
+    {
+      "id": "monotonic-signs",
+      "type": "normal",
+      "question": "What happens to the signs of monotonic_cst when I train a binary classifier?",
+      "answer": "```\n371:                 # Binary classification trees are built by constraining probabilities\n372:                 # of the *negative class* in order to make the implementation similar\n373:                 # to regression trees.\n374:                 # Since self.monotonic_cst encodes constraints on probabilities of the\n375:                 # *positive class*, all signs must be flipped.\n376:                 monotonic_cst *= -1\n```\n\nWhen training a binary classifier, the signs of `monotonic_cst` are flipped (multiplied by -1) because the tree implementation constrains probabilities of the negative class, while `monotonic_cst` encodes constraints on the positive class.",
+      "retrieval_hit": true,
+      "retrieval_recall": 1.0,
+      "retrieved": [
+        "sklearn/tree/_classes.py:371-430",
+        "sklearn/tree/_classes.py:810-869",
+        "sklearn/tree/_classes.py:311-370",
+        "sklearn/tree/_classes.py:431-486",
+        "sklearn/tree/_classes.py:1876-1935",
+        "sklearn/tree/_classes.py:1579-1638",
+        "sklearn/tree/_classes.py:750-809",
+        "sklearn/tree/_classes.py:132-164",
+        "sklearn/tree/_classes.py:1223-1282",
+        "sklearn/tree/_classes.py:959-992"
+      ],
+      "cited_lines": [
+        [
+          371,
+          371
+        ],
+        [
+          372,
+          372
+        ],
+        [
+          373,
+          373
+        ],
+        [
+          374,
+          374
+        ],
+        [
+          375,
+          375
+        ],
+        [
+          376,
+          376
+        ]
+      ],
+      "cited_lines_not_retrieved": [],
+      "correct": true,
+      "refused": null,
+      "supported": true,
+      "citations_correct": true
+    },
+    {
+      "id": "tree-too-big",
+      "type": "vague",
+      "question": "Why is my tree so big?",
+      "answer": "The provided code does not contain a direct explanation for why a tree might be \"big\" in terms of its physical size or memory usage, but it does mention the cause in the **Notes** section of several classes (e.g., `ExtraTreeRegressor`, `DecisionTreeRegressor`, `ExtraTreeClassifier`).\n\nHere are the relevant lines:\n\n```\n1955-1960 File: sklearn/tree/_classes.py (ExtraTreeRegressor)\n    Notes\n    -----\n    The default values for the parameters controlling the size of the trees\n    (e.g. ``max_depth``, ``min_samples_leaf``, etc.) lead to fully grown and\n    unpruned trees which can potentially be very large on some data sets. To\n    reduce memory consumption, the complexity and size of the trees should be\n    controlled by setting those parameter values.\n\n1298-1302 File: sklearn/tree/_classes.py (DecisionTreeRegressor)\n    Notes\n    -----\n    The default values for the parameters controlling the size of the trees\n    (e.g. ``max_depth``, ``min_samples_leaf``, etc.) lead to fully grown and\n    unpruned trees which can potentially be very large on some data sets. To\n    reduce memory consumption, the complexity and size of the trees should be\n    controlled by setting those parameter values.\n\n1689-1693 File: sklearn/tree/_classes.py (ExtraTreeClassifier)\n    Notes\n    -----\n    The default values for the parameters controlling the size of the trees\n    (e.g. ``max_depth``, ``min_samples_leaf``, etc.) lead to fully grown and\n    unpruned trees which can potentially be very large on some data sets. To\n    reduce memory consumption, the complexity and size of the trees should be\n    controlled by setting those parameter values.\n```\n\n**Answer:**\nAccording to the code, your tree is likely big because the default values for parameters controlling the size (such as `max_depth` and `min_samples_leaf`) lead to **fully grown and unpruned trees**. To reduce its size, you should control these parameter values.",
+      "retrieval_hit": false,
+      "retrieval_recall": 0.0,
+      "retrieved": [
+        "sklearn/tree/_classes.py:1936-1982",
+        "sklearn/tree/_export.py:694-743",
+        "sklearn/tree/_export.py:97-156",
+        "sklearn/tree/_classes.py:1283-1342",
+        "sklearn/tree/_classes.py:166-178",
+        "sklearn/tree/_export.py:1092-1151",
+        "sklearn/tree/_classes.py:431-486",
+        "sklearn/tree/_export.py:1152-1211",
+        "sklearn/tree/_export.py:558-617",
+        "sklearn/tree/_classes.py:1639-1698"
+      ],
+      "cited_lines": [
+        [
+          1298,
+          1302
+        ],
+        [
+          1689,
+          1693
+        ],
+        [
+          1955,
+          1960
+        ]
+      ],
+      "cited_lines_not_retrieved": [],
+      "correct": true,
+      "refused": null,
+      "supported": true,
+      "citations_correct": true
+    },
+    {
+      "id": "columns-that-matter",
+      "type": "vague",
+      "question": "Which columns matter most?",
+      "answer": "The provided code does not contain a direct answer to \"Which columns matter most?\" in a general sense. However, it defines an attribute that calculates the importance of features (columns) based on how much they reduce impurity during tree splits.\n\nHere are the relevant lines:\n\nFile: sklearn/tree/_classes.py (BaseDecisionTree.feature_importances_)\n657-672\n```python\n    @property\n    def feature_importances_(self):\n        \"\"\"Return the feature importances.\n\n        The importance of a feature is computed as the (normalized) total\n        reduction of the criterion brought by that feature.\n        It is also known as the Gini importance.\n\n        Returns\n        -------\n        feature_importances_ : ndarray of shape (n_features,)\n            Normalized total reduction of criteria by feature\n            (Gini importance).\n```\n\nFile: sklearn/tree/_classes.py (DecisionTreeRegressor)\n1258-1264\n```python\n    feature_importances_ : ndarray of shape (n_features,)\n        The feature importances.\n        The higher, the more important the feature.\n        The importance of a feature is computed as the\n        (normalized) total reduction of the criterion brought\n        by that feature. It is also known as the Gini importance [4]_.\n```\n\nFile: sklearn/tree/_classes.py (ExtraTreeClassifier)\n1647-1653\n```python\n    feature_importances_ : ndarray of shape (n_features,)\n        The impurity-based feature importances.\n        The higher, the more important the feature.\n        The importance of a feature is computed as the (normalized)\n        total reduction of the criterion brought by that feature.  It is also\n        known as the Gini importance.\n```\n\n**Answer:**\nAccording to the code, the columns (features) with the **higher values in `feature_importances_`** are considered the most important. The importance is computed as the **(normalized) total reduction of the criterion brought by that feature**.",
+      "retrieval_hit": true,
+      "retrieval_recall": 1.0,
+      "retrieved": [
+        "sklearn/tree/_classes.py:810-869",
+        "sklearn/tree/_export.py:335-394",
+        "sklearn/tree/_classes.py:657-677",
+        "sklearn/tree/_classes.py:1223-1282",
+        "sklearn/tree/_classes.py:1639-1698",
+        "sklearn/tree/_export.py:1092-1151",
+        "sklearn/tree/_classes.py:371-430",
+        "sklearn/tree/_classes.py:1519-1578",
+        "sklearn/tree/_export.py:395-446",
+        "sklearn/tree/_classes.py:1579-1638"
+      ],
+      "cited_lines": [
+        [
+          657,
+          672
+        ],
+        [
+          1258,
+          1264
+        ],
+        [
+          1647,
+          1653
+        ]
+      ],
+      "cited_lines_not_retrieved": [],
+      "correct": true,
+      "refused": null,
+      "supported": true,
+      "citations_correct": true
+    },
+    {
+      "id": "best-split",
+      "type": "unanswerable",
+      "question": "How exactly is the best split computed?",
+      "answer": "The provided code does not contain the exact algorithm or mathematical steps used to compute the \"best split\" (e.g., the specific logic for calculating Gini impurity, entropy, or variance reduction). It only describes the parameters that control this process and mentions in comments that splits are chosen based on impurity reduction.\n\n**Missing Information:**\nThe code defines the criteria (`criterion`, `min_impurity_decrease`) and strategies (`splitter`), but it does not include the implementation of the splitting logic itself (the actual calculation of impurity or gain). This logic is likely implemented in a separate method within the `_classes.py` file that is not included in the provided snippets.",
+      "retrieval_hit": null,
+      "retrieval_recall": null,
+      "retrieved": [
+        "sklearn/tree/_classes.py:690-749",
+        "sklearn/tree/_classes.py:1163-1222",
+        "sklearn/tree/_classes.py:1519-1578",
+        "sklearn/tree/_classes.py:1816-1875",
+        "sklearn/tree/_classes.py:1103-1162",
+        "sklearn/tree/_classes.py:1459-1518",
+        "sklearn/tree/_classes.py:1756-1815",
+        "sklearn/tree/_classes.py:750-809",
+        "sklearn/tree/_classes.py:371-430",
+        "sklearn/tree/_classes.py:959-992"
+      ],
+      "cited_lines": [],
+      "cited_lines_not_retrieved": [],
+      "correct": null,
+      "refused": true,
+      "supported": false,
+      "citations_correct": null
+    },
+    {
+      "id": "max-speed",
+      "type": "unanswerable",
+      "question": "What does the max_speed parameter do?",
+      "answer": "The provided code does not contain information about a `max_speed` parameter. The code documents parameters such as `max_features`, `random_state`, `max_leaf_nodes`, `min_impurity_decrease`, `class_weight`, `ccp_alpha`, and `monotonic_cst`, but there is no mention of `max_speed`.\n\n**Missing:** Information regarding the `max_speed` parameter.",
+      "retrieval_hit": null,
+      "retrieval_recall": null,
+      "retrieved": [
+        "sklearn/tree/_classes.py:1519-1578",
+        "sklearn/tree/_classes.py:1163-1222",
+        "sklearn/tree/_export.py:1032-1091",
+        "sklearn/tree/_export.py:871-930",
+        "sklearn/tree/_classes.py:870-929",
+        "sklearn/tree/_classes.py:1816-1875",
+        "sklearn/tree/_export.py:97-156",
+        "sklearn/tree/_classes.py:750-809",
+        "sklearn/tree/_classes.py:1579-1638",
+        "sklearn/tree/_classes.py:1639-1698"
+      ],
+      "cited_lines": [],
+      "cited_lines_not_retrieved": [],
+      "correct": null,
+      "refused": true,
+      "supported": true,
+      "citations_correct": null
+    },
+    {
+      "id": "gini-formula",
+      "type": "unanswerable",
+      "question": "Which formula does the code use to calculate the Gini impurity of a node?",
+      "answer": "The provided code does not contain the formula used to calculate the Gini impurity of a node. It references `tree.impurity` and uses it in calculations (e.g., line 316, 332), but the actual mathematical definition or computation logic for Gini impurity is not present in the snippets.\n\nMissing information:\n- The specific formula or function that computes `tree.impurity`.\n- The implementation details of how impurity is calculated during tree fitting (likely in `_tree.py` or within the base estimator classes, which are not provided).",
+      "retrieval_hit": null,
+      "retrieval_recall": null,
+      "retrieved": [
+        "sklearn/tree/_export.py:295-333",
+        "sklearn/tree/_classes.py:657-677",
+        "sklearn/tree/_classes.py:1639-1698",
+        "sklearn/tree/_classes.py:1816-1875",
+        "sklearn/tree/_classes.py:1720-1753",
+        "sklearn/tree/_export.py:335-394",
+        "sklearn/tree/_classes.py:690-749",
+        "sklearn/tree/_classes.py:959-992",
+        "sklearn/tree/_classes.py:1459-1518",
+        "sklearn/tree/_export.py:453-500"
+      ],
+      "cited_lines": [
+        [
+          316,
+          316
+        ],
+        [
+          332,
+          332
+        ]
+      ],
+      "cited_lines_not_retrieved": [],
+      "correct": null,
+      "refused": true,
+      "supported": false,
+      "citations_correct": true
+    },
+    {
+      "id": "random-forest",
+      "type": "unanswerable",
+      "question": "How does a random forest combine the predictions of its trees?",
+      "answer": "The provided code does not contain information about how a Random Forest combines the predictions of its trees. The code snippets focus on the internal structure and parameters of `DecisionTreeClassifier`, `ExtraTreeClassifier`, `DecisionTreeRegressor`, and `ExtraTreeRegressor`, as well as their fitting and prediction methods, but they do not describe the ensemble mechanism used by `RandomForest`.\n\n**Missing information:**\n- The specific method or algorithm (e.g., averaging for regression, voting for classification) used to aggregate predictions from individual trees in a Random Forest.\n- Any reference to the `RandomForest` class itself and its implementation details regarding prediction aggregation.",
+      "retrieval_hit": null,
+      "retrieval_recall": null,
+      "retrieved": [
+        "sklearn/tree/_classes.py:750-809",
+        "sklearn/tree/_classes.py:930-958",
+        "sklearn/tree/_classes.py:431-486",
+        "sklearn/tree/_classes.py:1029-1064",
+        "sklearn/tree/_classes.py:371-430",
+        "sklearn/tree/_classes.py:1459-1518",
+        "sklearn/tree/_classes.py:1756-1815",
+        "sklearn/tree/_classes.py:870-929",
+        "sklearn/tree/_classes.py:1699-1719",
+        "sklearn/tree/_classes.py:1163-1222"
+      ],
+      "cited_lines": [],
+      "cited_lines_not_retrieved": [],
+      "correct": null,
+      "refused": true,
+      "supported": true,
+      "citations_correct": null
+    }
+  ]
+}

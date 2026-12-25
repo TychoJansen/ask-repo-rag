@@ -1,9 +1,9 @@
 """Split the Python code of a repo into chunks and store them in ChromaDB.
 
 How to run:
-    uv run index.py
-    uv run index.py https://github.com/owner/repo
-    uv run index.py https://github.com/owner/repo --folder src/package
+    uv run -m ask_repo.index https://github.com/owner/repo
+    uv run -m ask_repo.index https://github.com/owner/repo --folder src/package
+    uv run -m ask_repo.index https://github.com/owner/repo --commit <full commit hash>
 """
 
 import argparse
@@ -12,12 +12,11 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-import chromadb
 import ollama
 
-from config import COLLECTION, DATABASE, EMBED_MODEL, FOLDER, MAX_CHUNKS, MAX_LINES, REPO
-from logger import logger
-from repo import RepoError, clone_repo, find_folder, get_collection_name, get_commit, parse_url
+from ask_repo.config import DATABASE, EMBED_MODEL, MAX_CHUNKS, MAX_LINES
+from ask_repo.logger import logger
+from ask_repo.repo import RepoError, clone_repo, find_folder, get_collection_name, get_commit, get_db, parse_url
 
 FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 SKIP_FOLDERS = {
@@ -161,7 +160,7 @@ def read_folder(root: Path, folder: str) -> list[dict[str, Any]]:
             logger.debug("Skipped %s: %s", file, error)
     logger.info("Found %d files and %d chunks", len(files) - skipped, len(chunks))
     if skipped:
-        logger.info("Skipped %d files that could not be parsed. See logs.log for their names.", skipped)
+        logger.info("Skipped %d files that could not be parsed. See data/logs.log for their names.", skipped)
     return chunks
 
 
@@ -208,7 +207,7 @@ def store_chunks(name: str, metadata: dict[str, str], chunks: list[dict[str, Any
             logger.info("%d of %d chunks processed", number, len(chunks))
 
     # The old collection is only deleted after all vectors are ready, so a failed run does not lose it
-    db = chromadb.PersistentClient(path=DATABASE)
+    db = get_db()
     if name in [c.name for c in db.list_collections()]:
         db.delete_collection(name)
     collection = db.create_collection(name, metadata={"hnsw:space": "cosine"} | metadata)
@@ -225,13 +224,7 @@ def store_chunks(name: str, metadata: dict[str, str], chunks: list[dict[str, Any
 
 
 def main() -> None:
-    """Read the command line and index scikit-learn or another repo.
-
-    Args:
-        None.
-
-    Returns:
-        None.
+    """Read the command line, then download and index a repo.
 
     Raises:
         SystemExit: If the command line arguments are invalid or there is nothing to index.
@@ -239,23 +232,19 @@ def main() -> None:
         ConnectionError: If Ollama is not running.
     """
     parser = argparse.ArgumentParser(description="Index the Python code of a repo.")
-    parser.add_argument("url", nargs="?", help="a public GitHub repo (default: the scikit-learn code of the test set)")
-    parser.add_argument("--folder", help="only index this folder of the repo")
+    parser.add_argument("url", help="a public GitHub repo, such as https://github.com/owner/repo")
+    parser.add_argument("--folder", default=".", help="only index this folder of the repo")
+    parser.add_argument("--commit", help="the full hash of the commit to index (default: the newest)")
     args = parser.parse_args()
-    if args.folder and not args.url:
-        parser.error("--folder only works together with a URL")
 
-    root, folder, name, metadata = REPO, FOLDER, COLLECTION, {}
-    if args.url:
-        try:
-            owner, repo = parse_url(args.url)
-            root = clone_repo(owner, repo)
-            folder = find_folder(root, args.folder or ".")
-            metadata = {"owner": owner, "repo": repo, "folder": folder, "commit": get_commit(root)}
-        except RepoError as error:
-            logger.error("%s", error)
-            raise SystemExit(1) from None
-        name = get_collection_name(owner, repo, folder)
+    try:
+        owner, repo = parse_url(args.url)
+        root = clone_repo(owner, repo, args.commit)
+        folder = find_folder(root, args.folder)
+        metadata = {"owner": owner, "repo": repo, "folder": folder, "commit": get_commit(root)}
+    except RepoError as error:
+        logger.error("%s", error)
+        raise SystemExit(1) from None
 
     logger.info("Indexing %s with %s", root / folder, EMBED_MODEL)
     chunks = read_folder(root, folder)
@@ -265,7 +254,7 @@ def main() -> None:
     if not confirm(len(chunks)):
         logger.info("Stopped. Use --folder to index a smaller part.")
         raise SystemExit(1)
-    store_chunks(name, metadata, chunks)
+    store_chunks(get_collection_name(owner, repo, folder), metadata, chunks)
 
 
 if __name__ == "__main__":

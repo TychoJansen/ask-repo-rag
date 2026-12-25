@@ -1,14 +1,16 @@
 """Add up the scores of every results file.
 
 How to run:
-    uv run scores.py
+    uv run eval/scores.py
 """
 
 import json
+from pathlib import Path
 from typing import Any
 
-from config import RESULTS
-from logger import logger
+from ask_repo.logger import logger
+
+RESULTS = Path(__file__).resolve().parent / "results"
 
 
 def total(scores: list[bool | None]) -> str:

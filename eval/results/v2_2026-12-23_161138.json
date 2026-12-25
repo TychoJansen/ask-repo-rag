@@ -1,0 +1,402 @@
+{
+  "prompt_version": "v2",
+  "prompt_text": "Answer the question using this code.\n\n<code>\n{code}\n</code>\n\nFor every claim about the code, cite the file and line numbers, like this: (_classes.py, lines X-Y).\nCopy the numbers printed in front of the code lines. Only cite lines that show what you claim.\n\nQuestion: {question}\n",
+  "chat_model": "qwen3.5:4b",
+  "retrieval_id": "e5003d26fd68",
+  "date": "2026-12-23T16:11:38",
+  "answers": [
+    {
+      "id": "max-features-sqrt",
+      "type": "normal",
+      "question": "How many features are considered with max_features=\"sqrt\"?",
+      "answer": "When `max_features` is set to `\"sqrt\"`, the number of features considered at each split is equal to the square root of the total number of features (`n_features`). This is explicitly stated in the documentation for both `ExtraTreeClassifier` and `DecisionTreeRegressor`:\n\n- For `ExtraTreeClassifier`:  \n  > If \"sqrt\", then `max_features=sqrt(n_features)`. (_classes.py, lines 1526–1527_)\n\n- For `DecisionTreeRegressor`:  \n  > If \"sqrt\", then `max_features=sqrt(n_features)`. (_classes.py, lines 1168–1169_)\n\nThus, the number of features considered is **√n**, where n is the total number of features in the dataset.",
+      "retrieval_hit": false,
+      "retrieval_recall": 0.0,
+      "retrieved": [
+        "sklearn/tree/_classes.py:1519-1578",
+        "sklearn/tree/_classes.py:1639-1698",
+        "sklearn/tree/_classes.py:1816-1875",
+        "sklearn/tree/_classes.py:1163-1222",
+        "sklearn/tree/_classes.py:1223-1282"
+      ],
+      "cited_lines": [
+        [
+          1168,
+          1169
+        ],
+        [
+          1526,
+          1527
+        ]
+      ],
+      "cited_lines_not_retrieved": [],
+      "correct": true,
+      "refused": null,
+      "supported": true,
+      "citations_correct": false
+    },
+    {
+      "id": "min-samples-leaf-float",
+      "type": "normal",
+      "question": "What happens if min_samples_leaf is a float?",
+      "answer": "If `min_samples_leaf` is a float, it is treated as a fraction of the total number of samples (`n_samples`). The actual minimum number of samples required at a leaf node is calculated by multiplying this float value by `n_samples` and then taking the ceiling of the result:\n\n```python\nmin_samples_leaf = ceil(self.min_samples_leaf * n_samples)  # Line 268 in _classes.py\n```\n\nThis ensures that the minimum number of samples is an integer, as required for splitting logic.",
+      "retrieval_hit": true,
+      "retrieval_recall": 1.0,
+      "retrieved": [
+        "sklearn/tree/_classes.py:251-310",
+        "sklearn/tree/_classes.py:1816-1875",
+        "sklearn/tree/_classes.py:1459-1518",
+        "sklearn/tree/_export.py:1092-1151",
+        "sklearn/tree/_classes.py:1756-1815"
+      ],
+      "cited_lines": [
+        [
+          268,
+          268
+        ]
+      ],
+      "cited_lines_not_retrieved": [],
+      "correct": true,
+      "refused": null,
+      "supported": true,
+      "citations_correct": true
+    },
+    {
+      "id": "skip-pruning",
+      "type": "normal",
+      "question": "When does the tree skip pruning?",
+      "answer": "The tree skips pruning when `ccp_alpha` is set to 0.0.\n\nIn the `_prune_tree` method, if `self.ccp_alpha == 0.0`, the function returns immediately without performing any pruning operations:\n\n```python\nif self.ccp_alpha == 0.0:\n    return\n```\n(_classes.py, lines 592-593)",
+      "retrieval_hit": true,
+      "retrieval_recall": 1.0,
+      "retrieved": [
+        "sklearn/tree/_classes.py:588-616",
+        "sklearn/tree/_classes.py:618-655",
+        "sklearn/tree/_classes.py:1579-1638",
+        "sklearn/tree/_export.py:97-156",
+        "sklearn/tree/_classes.py:431-486"
+      ],
+      "cited_lines": [
+        [
+          592,
+          593
+        ]
+      ],
+      "cited_lines_not_retrieved": [],
+      "correct": true,
+      "refused": null,
+      "supported": true,
+      "citations_correct": true
+    },
+    {
+      "id": "print-tree-as-text",
+      "type": "normal",
+      "question": "How can I print my tree as text?",
+      "answer": "To print your decision tree as text using scikit-learn, you should use the `export_text` function from `sklearn.tree`. This function generates a human-readable string representation of the tree structure.\n\nBased on the provided code:\n\n1.  **Function Location**: The logic for generating the text output is found in the `export_text` function within `File: sklearn/tree/_export.py`.\n2.  **Execution Flow**:\n    *   The function initializes a report object and calls `print_tree_recurse` to traverse the tree nodes (lines 1226-1227 in `_export.py`).\n    *   Inside `print_tree_recurse`, it handles both internal nodes (writing decision criteria like feature names and thresholds) and leaf nodes (writing class values or truncation messages) (lines 1213-1225).\n    *   Finally, it returns the generated string using `report.getvalue()` (line 1227).\n\n**Usage Example:**\n```python\nfrom sklearn.tree import export_text\n# Assuming 'clf' is your trained DecisionTreeClassifier\ntext = export_text(clf)\nprint(text)\n```\n\nThe code snippet shows that `export_text` internally uses `_BaseTreeExporter.node_to_str` (lines 335-395 in `_export.py`) to construct the string for each node, including feature names, thresholds, impurity values, and sample counts.",
+      "retrieval_hit": true,
+      "retrieval_recall": 0.09,
+      "retrieved": [
+        "sklearn/tree/_export.py:1212-1227",
+        "sklearn/tree/_export.py:991-1005",
+        "sklearn/tree/_export.py:335-394",
+        "sklearn/tree/_export.py:531-556",
+        "sklearn/tree/_reingold_tilford.py:47-48"
+      ],
+      "cited_lines": [
+        [
+          335,
+          395
+        ],
+        [
+          1213,
+          1225
+        ],
+        [
+          1226,
+          1227
+        ],
+        [
+          1227,
+          1227
+        ]
+      ],
+      "cited_lines_not_retrieved": [
+        [
+          335,
+          395
+        ]
+      ],
+      "correct": true,
+      "refused": null,
+      "supported": false,
+      "citations_correct": false
+    },
+    {
+      "id": "split-vs-leaf-size",
+      "type": "normal",
+      "question": "With min_samples_split=2 and min_samples_leaf=3, can a node with 5 samples still be split?",
+      "answer": "Yes, a node with 5 samples can still be split if `min_samples_split=2` and `min_samples_leaf=3`, because the condition requires that each resulting branch must have at least `min_samples_leaf` (3) samples. Splitting 5 samples into two branches of 2 and 3 would violate the leaf constraint, but splitting into 1 and 4 or 2 and 3 is not allowed due to the leaf constraint. However, if we consider a split that results in branches with at least 3 samples each, it's impossible with only 5 samples (since 3 + 3 = 6 > 5). \n\nThus, **a node with 5 samples cannot be split** under these constraints because no valid split can satisfy the requirement of having at least `min_samples_leaf=3` samples in both branches.\n\nThis logic is derived from the documentation for `min_samples_leaf`:\n> \"A split point at any depth will only be considered if it leaves at least ``min_samples_leaf`` training samples in each of the left and right branches.\" (_classes.py, lines 725-730)",
+      "retrieval_hit": false,
+      "retrieval_recall": 0.0,
+      "retrieved": [
+        "sklearn/tree/_classes.py:690-749",
+        "sklearn/tree/_classes.py:1459-1518",
+        "sklearn/tree/_classes.py:1756-1815",
+        "sklearn/tree/_classes.py:1103-1162",
+        "sklearn/tree/_classes.py:959-992"
+      ],
+      "cited_lines": [
+        [
+          725,
+          730
+        ]
+      ],
+      "cited_lines_not_retrieved": [],
+      "correct": false,
+      "refused": null,
+      "supported": false,
+      "citations_correct": false
+    },
+    {
+      "id": "monotonic-signs",
+      "type": "normal",
+      "question": "What happens to the signs of monotonic_cst when I train a binary classifier?",
+      "answer": "When training a binary classifier, the signs of `monotonic_cst` are flipped (multiplied by -1) because binary classification trees constrain probabilities of the *negative class*, while `monotonic_cst` encodes constraints on the *positive class*.\n\nThis is shown in the code at:\n(_classes.py, lines 371-376)\n\n```python\n# Binary classification trees are built by constraining probabilities\n# of the *negative class* in order to make the implementation similar\n# to regression trees.\n# Since self.monotonic_cst encodes constraints on probabilities of the\n# *positive class*, all signs must be flipped.\nmonotonic_cst *= -1\n```",
+      "retrieval_hit": true,
+      "retrieval_recall": 1.0,
+      "retrieved": [
+        "sklearn/tree/_classes.py:371-430",
+        "sklearn/tree/_classes.py:810-869",
+        "sklearn/tree/_classes.py:311-370",
+        "sklearn/tree/_classes.py:431-486",
+        "sklearn/tree/_classes.py:1876-1935"
+      ],
+      "cited_lines": [
+        [
+          371,
+          376
+        ]
+      ],
+      "cited_lines_not_retrieved": [],
+      "correct": true,
+      "refused": null,
+      "supported": true,
+      "citations_correct": true
+    },
+    {
+      "id": "tree-too-big",
+      "type": "vague",
+      "question": "Why is my tree so big?",
+      "answer": "Your tree might be too large because the default parameter values lead to fully grown and unpruned trees, which can become very large on some datasets. To reduce memory consumption and complexity, you should control the size by adjusting parameters such as `max_depth`, `min_samples_leaf`, etc. (_classes.py, lines 1955-1959).",
+      "retrieval_hit": false,
+      "retrieval_recall": 0.0,
+      "retrieved": [
+        "sklearn/tree/_classes.py:1936-1982",
+        "sklearn/tree/_export.py:694-743",
+        "sklearn/tree/_export.py:97-156",
+        "sklearn/tree/_classes.py:1283-1342",
+        "sklearn/tree/_classes.py:166-178"
+      ],
+      "cited_lines": [
+        [
+          1955,
+          1959
+        ]
+      ],
+      "cited_lines_not_retrieved": [],
+      "correct": true,
+      "refused": null,
+      "supported": true,
+      "citations_correct": true
+    },
+    {
+      "id": "columns-that-matter",
+      "type": "vague",
+      "question": "Which columns matter most?",
+      "answer": "Based on the provided code, the columns (features) that matter most are identified by the **feature importances**, which represent the **(normalized) total reduction of the criterion brought by that feature**. The higher the value, the more important the feature is (_classes.py, lines 657-672).\n\nThis applies to both `DecisionTreeClassifier` and `DecisionTreeRegressor`, where:\n- For `DecisionTreeClassifier`: \"The importance of a feature is computed as the (normalized) total reduction of the criterion brought by that feature. It is also known as the Gini importance\" (_classes.py, lines 857-869).\n- For `DecisionTreeRegressor`: \"The higher, the more important the feature. The importance of a feature is computed as the (normalized) total reduction of the criterion brought by that feature\" (_classes.py, lines 1257-1265).\n\nAdditionally, for `ExtraTreeClassifier`, it states: \"The impurity-based feature importances... The higher, the more important the feature\" (_classes.py, lines 1647-1653).\n\n**Important Note**: The code also warns that \"impurity-based feature importances can be misleading for high cardinality features (many unique values)\" (_classes.py, lines 665-668 and _classes.py, lines 1265-1269), suggesting using `sklearn.inspection.permutation_importance` as an alternative.",
+      "retrieval_hit": true,
+      "retrieval_recall": 1.0,
+      "retrieved": [
+        "sklearn/tree/_classes.py:810-869",
+        "sklearn/tree/_export.py:335-394",
+        "sklearn/tree/_classes.py:657-677",
+        "sklearn/tree/_classes.py:1223-1282",
+        "sklearn/tree/_classes.py:1639-1698"
+      ],
+      "cited_lines": [
+        [
+          657,
+          672
+        ],
+        [
+          665,
+          668
+        ],
+        [
+          857,
+          869
+        ],
+        [
+          1257,
+          1265
+        ],
+        [
+          1265,
+          1269
+        ],
+        [
+          1647,
+          1653
+        ]
+      ],
+      "cited_lines_not_retrieved": [],
+      "correct": true,
+      "refused": null,
+      "supported": true,
+      "citations_correct": true
+    },
+    {
+      "id": "best-split",
+      "type": "unanswerable",
+      "question": "How exactly is the best split computed?",
+      "answer": "The best split is computed by evaluating all possible splits based on a chosen criterion (e.g., Gini impurity, entropy, squared error) and selecting the one that maximizes the reduction in impurity or minimizes the loss function. The algorithm considers features randomly if `max_features < n_features`, even when `splitter` is set to `\"best\"`.\n\nKey points from the code:\n\n- For **DecisionTreeClassifier** and **DecisionTreeRegressor**, the `criterion` parameter defines how the quality of a split is measured (e.g., \"gini\", \"entropy\", \"squared_error\") (_classes.py, lines 697–700 for classifier; lines 1110–1118 for regressor).\n- The `splitter` parameter determines whether to choose the best split (`\"best\"`) or a random best among considered features (`\"random\"`) (_classes.py, lines 702–705 for classifier; lines 1130–1132 for regressor).\n- When `max_features < n_features`, the algorithm randomly selects `max_features` features at each split before finding the best split among them (_classes.py, lines 1174–1183 for DecisionTreeRegressor).\n- The actual computation of impurity decrease is described in the documentation for `min_impurity_decrease`:\n\n> A node will be split if this split induces a decrease of the impurity greater than or equal to this value.  \n> The weighted impurity decrease equation is the following::  \n> N_t / N * (impurity - N_t_R / N_t * right_impurity - N_t_L / N_t * left_impurity)  \n> where N is the total number of samples, N_t is the number of samples at the current node, N_t_L is the number of samples in the left child, and N_t_R is the number of samples in the right child (_classes.py, lines 1192–1205 for DecisionTreeRegressor; similar lines 1547–1560 for ExtraTreeRegressor).\n\nThus, the \"best\" split is the one that maximizes this impurity decrease (or equivalently minimizes the criterion value), subject to constraints like `min_samples_split`, `min_samples_leaf`, and optionally `max_features` and `random_state`.",
+      "retrieval_hit": null,
+      "retrieval_recall": null,
+      "retrieved": [
+        "sklearn/tree/_classes.py:690-749",
+        "sklearn/tree/_classes.py:1163-1222",
+        "sklearn/tree/_classes.py:1519-1578",
+        "sklearn/tree/_classes.py:1816-1875",
+        "sklearn/tree/_classes.py:1103-1162"
+      ],
+      "cited_lines": [
+        [
+          697,
+          700
+        ],
+        [
+          702,
+          705
+        ],
+        [
+          1110,
+          1118
+        ],
+        [
+          1130,
+          1132
+        ],
+        [
+          1174,
+          1183
+        ],
+        [
+          1192,
+          1205
+        ],
+        [
+          1547,
+          1560
+        ]
+      ],
+      "cited_lines_not_retrieved": [],
+      "correct": null,
+      "refused": false,
+      "supported": false,
+      "citations_correct": false
+    },
+    {
+      "id": "max-speed",
+      "type": "unanswerable",
+      "question": "What does the max_speed parameter do?",
+      "answer": "The provided code does not contain a `max_speed` parameter. The parameters related to feature selection and tree growth are `max_features`, `max_depth`, `max_leaf_nodes`, etc., but there is no mention of `max_speed`.",
+      "retrieval_hit": null,
+      "retrieval_recall": null,
+      "retrieved": [
+        "sklearn/tree/_classes.py:1519-1578",
+        "sklearn/tree/_classes.py:1163-1222",
+        "sklearn/tree/_export.py:1032-1091",
+        "sklearn/tree/_export.py:871-930",
+        "sklearn/tree/_classes.py:870-929"
+      ],
+      "cited_lines": [],
+      "cited_lines_not_retrieved": [],
+      "correct": null,
+      "refused": true,
+      "supported": true,
+      "citations_correct": null
+    },
+    {
+      "id": "gini-formula",
+      "type": "unanswerable",
+      "question": "Which formula does the code use to calculate the Gini impurity of a node?",
+      "answer": "The provided code snippets do not contain the formula for calculating the Gini impurity of a node. The code shows how feature importances are computed based on impurity reduction (lines 657-676 in `_classes.py`), and it defines parameters like `min_impurity_decrease` which uses an equation involving impurity (lines 1847-1850 in `_classes.py`). However, the actual mathematical formula for Gini impurity itself is not present in the provided text.\n\nThe code references `tree.impurity` (e.g., line 332 in `_export.py`) and uses it to compute feature importances or determine split quality, but the definition of how that impurity value is calculated for a node is not included in these specific excerpts.",
+      "retrieval_hit": null,
+      "retrieval_recall": null,
+      "retrieved": [
+        "sklearn/tree/_export.py:295-333",
+        "sklearn/tree/_classes.py:657-677",
+        "sklearn/tree/_classes.py:1639-1698",
+        "sklearn/tree/_classes.py:1816-1875",
+        "sklearn/tree/_classes.py:1720-1753"
+      ],
+      "cited_lines": [
+        [
+          332,
+          332
+        ],
+        [
+          657,
+          676
+        ],
+        [
+          1847,
+          1850
+        ]
+      ],
+      "cited_lines_not_retrieved": [],
+      "correct": null,
+      "refused": true,
+      "supported": true,
+      "citations_correct": true
+    },
+    {
+      "id": "random-forest",
+      "type": "unanswerable",
+      "question": "How does a random forest combine the predictions of its trees?",
+      "answer": "The provided code does not explain how a Random Forest combines the predictions of its trees. The code snippets only describe the `DecisionTreeClassifier` class and its internal fitting and prediction logic.\n\n- The `DecisionTreeClassifier.predict_proba` method (lines 1029–1067) shows how a single decision tree predicts probabilities by returning the fraction of samples of the same class in a leaf (_classes.py, lines 1053–1067).\n- There is no mention of an ensemble method like Random Forest or how multiple trees are combined (e.g., averaging for regression or majority voting for classification) in the provided code.\n\nTherefore, based on the given code, it is not possible to answer how a Random Forest combines predictions.",
+      "retrieval_hit": null,
+      "retrieval_recall": null,
+      "retrieved": [
+        "sklearn/tree/_classes.py:750-809",
+        "sklearn/tree/_classes.py:930-958",
+        "sklearn/tree/_classes.py:431-486",
+        "sklearn/tree/_classes.py:1029-1064",
+        "sklearn/tree/_classes.py:371-430"
+      ],
+      "cited_lines": [
+        [
+          1029,
+          1067
+        ],
+        [
+          1053,
+          1067
+        ]
+      ],
+      "cited_lines_not_retrieved": [
+        [
+          1029,
+          1067
+        ],
+        [
+          1053,
+          1067
+        ]
+      ],
+      "correct": null,
+      "refused": true,
+      "supported": false,
+      "citations_correct": false
+    }
+  ]
+}

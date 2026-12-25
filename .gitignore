@@ -6,12 +6,9 @@
 venv/
 env/
 
+# Everything created while running: database, downloaded repos, cache and logs
+data/
+
 # Other
-database/
-cache/
-scikit-learn/
-repos/
 __pycache__/
-*.log
-results/
-pytest/
+tests/

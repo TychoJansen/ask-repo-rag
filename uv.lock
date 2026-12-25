@@ -237,11 +237,16 @@ wheels = [
 [[package]]
 name = "ask-repo-rag"
 version = "1.0.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "chromadb" },
     { name = "fastapi" },
+    { name = "huggingface-hub" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "ollama" },
+    { name = "onnxruntime" },
+    { name = "tokenizers" },
     { name = "uvicorn" },
 ]
 
@@ -249,7 +254,11 @@ dependencies = [
 requires-dist = [
     { name = "chromadb", specifier = ">=1.5.9,<2" },
     { name = "fastapi", specifier = ">=0.115,<1" },
+    { name = "huggingface-hub", specifier = ">=2.8,<3" },
+    { name = "numpy", specifier = ">=2,<3" },
     { name = "ollama", specifier = ">=0.6.5,<0.7" },
+    { name = "onnxruntime", specifier = ">=1.32,<2" },
+    { name = "tokenizers", specifier = ">=1,<2" },
     { name = "uvicorn", specifier = ">=0.30,<1" },
 ]
 

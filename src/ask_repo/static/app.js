@@ -1,5 +1,6 @@
 const sourceSelect = document.querySelector("#source");
 const promptSelect = document.querySelector("#prompt");
+const rerankerSelect = document.querySelector("#reranker");
 const sourceDetail = document.querySelector("#source-detail");
 const form = document.querySelector("#question-form");
 const questionInput = document.querySelector("#question");
@@ -37,10 +38,15 @@ async function loadSettings() {
     }
     if (!sources.length) {
       sourceSelect.add(new Option("No indexed repositories", ""));
-      message.textContent = "No indexes found. Run uv run index.py, then refresh this page.";
+      message.textContent = "No indexes found. Run uv run -m ask_repo.index <url>, then refresh this page.";
     }
     for (const prompt of settings.prompts) promptSelect.add(new Option(prompt, prompt));
     promptSelect.value = settings.default_prompt;
+    rerankerSelect.add(new Option(`None · ${settings.top_k} chunks`, ""));
+    for (const name of settings.rerankers) {
+      rerankerSelect.add(new Option(`${name} · best ${settings.rerank_top_k} of ${settings.rerank_candidates}`, name));
+    }
+    rerankerSelect.disabled = false;
     if (!promptSelect.value) {
       message.textContent = "The default prompt is missing. Check the prompts folder.";
     }
@@ -87,17 +93,23 @@ form.addEventListener("submit", async (event) => {
   submit.disabled = true;
   sourceSelect.disabled = true;
   promptSelect.disabled = true;
+  rerankerSelect.disabled = true;
   message.textContent = "";
   answer.textContent = "";
   references.textContent = "Searching indexed code…";
   answerSection.hidden = false;
-  answerStatus.textContent = "SEARCHING YOUR CODE…";
+  answerStatus.textContent = rerankerSelect.value ? "SEARCHING AND RERANKING…" : "SEARCHING YOUR CODE…";
 
   try {
     const response = await fetch("/api/ask", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, collection: sourceSelect.value, prompt: promptSelect.value }),
+      body: JSON.stringify({
+        question,
+        collection: sourceSelect.value,
+        prompt: promptSelect.value,
+        reranker: rerankerSelect.value || null,
+      }),
     });
     if (!response.ok) {
       const body = await response.json();
@@ -139,6 +151,7 @@ form.addEventListener("submit", async (event) => {
     submit.disabled = false;
     sourceSelect.disabled = false;
     promptSelect.disabled = false;
+    rerankerSelect.disabled = false;
   }
 });
 

@@ -10,7 +10,7 @@ It is a small RAG app that runs locally with Ollama and ChromaDB, without paid A
 ## Example
 
 ```text
-$ uv run ask.py "When does the tree skip pruning?"
+$ uv run -m ask_repo.ask "When does the tree skip pruning?"
 
 RETRIEVED CODE
 - BaseDecisionTree._prune_tree: https://github.com/scikit-learn/scikit-learn/blob/f8b5af7c3b8b4187b2f27417239a2cfda7e332d9/sklearn/tree/_classes.py#L588-L616
@@ -38,35 +38,45 @@ uv sync
 ollama pull qwen3.5:4b
 ollama pull bge-m3
 
-git clone --filter=blob:none --no-checkout https://github.com/scikit-learn/scikit-learn.git
-git -C scikit-learn sparse-checkout set sklearn/tree
-git -C scikit-learn checkout f8b5af7c3b8b4187b2f27417239a2cfda7e332d9
-
-uv run index.py
+uv run -m ask_repo.index https://github.com/scikit-learn/scikit-learn --folder sklearn/tree --commit f8b5af7c3b8b4187b2f27417239a2cfda7e332d9
 ```
 
-The scikit-learn commit is fixed, because the test set depends on its line numbers.
+The scikit-learn commit is fixed, because the test set depends on its line numbers. Everything that is created while
+running, such as the database, the downloaded repos and `logs.log`, is stored in `data/`.
 
 ## Usage
 
 | What | Command |
 |---|---|
-| Open the web app | `uv run uvicorn web:app` |
-| Chat with the bot | `uv run chat.py` |
-| Ask one question | `uv run ask.py "your question"` |
-| Test a prompt version | `uv run evaluate.py --prompt v5` |
-| Test with another number of chunks | `uv run evaluate.py --prompt v5 --chunks 5` |
-| Add up the scores | `uv run scores.py` |
+| Open the web app | `uv run uvicorn ask_repo.web:app` |
+| Chat with the bot | `uv run -m ask_repo.chat` |
+| Ask one question | `uv run -m ask_repo.ask "your question"` |
+| Test a prompt version | `uv run eval/evaluate.py --prompt v5` |
+| Test with another number of chunks | `uv run eval/evaluate.py --prompt v5 --chunks 5` |
+| Test with a reranker | `uv run eval/evaluate.py --prompt v5 --reranker gte` |
+| Add up the scores | `uv run eval/scores.py` |
 
-To add a prompt version, create a file such as `prompts/v6.txt`. `{question}` and `{code}` are filled in automatically.
-After a test, fill in the empty scores in the new file in `results/`. `logs.log` shows every step, including the full
-prompts.
+To add a prompt version, create a file such as `src/ask_repo/prompts/v6.txt`. `{question}` and `{code}` are filled in
+automatically. After a test, fill in the empty scores in the new file in `eval/results/`. `data/logs.log` shows every
+step, including the full prompts.
 
-The settings, such as the models and the number of chunks, are in [config.py](config.py).
+The settings, such as the models, the default repo and the number of chunks, are in
+[config.py](src/ask_repo/config.py).
+
+### Reranker
+
+Add `--reranker gte` or `--reranker minilm` to `ask`, `chat` or `evaluate.py`, or choose one in the web app. The first
+search then finds 20 chunks, and the reranker reads each one together with the question and keeps the best 5. It is off by
+default.
+
+| Name | Model | Good to know |
+|---|---|---|
+| `gte` | [gte-reranker-modernbert-base](https://huggingface.co/Alibaba-NLP/gte-reranker-modernbert-base) | Reads whole chunks. Downloads about 600 MB the first time |
+| `minilm` | [ms-marco-MiniLM-L6-v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2) | Much faster, but cuts off chunks after 512 tokens. Downloads about 90 MB |
 
 ### Web app
 
-After setup and indexing, run `uv run uvicorn web:app` and open <http://127.0.0.1:8000>. Select an indexed
+After setup and indexing, run `uv run uvicorn ask_repo.web:app` and open <http://127.0.0.1:8000>. Select an indexed
 repository and ask a question; answers stream as they are generated and include links to the retrieved source lines.
 To add another repository or folder, index it using the commands below, then refresh the page.
 
@@ -76,20 +86,21 @@ Ollama must be running with both configured models installed. Each question is a
 ## Use another repo
 
 ```text
-uv run index.py https://github.com/owner/repo
-uv run ask.py --repo owner/repo "your question"
-uv run chat.py --repo owner/repo
+uv run -m ask_repo.index https://github.com/owner/repo
+uv run -m ask_repo.ask --repo owner/repo "your question"
+uv run -m ask_repo.chat --repo owner/repo
 ```
 
-- **Large repos:** add `--folder src/package` to `index.py` to index only one folder. Above 2,000 chunks it asks for
+- **Large repos:** add `--folder src/package` to `index` to index only one folder. Above 2,000 chunks it asks for
   confirmation first, because that can take a long time.
-- **Several folders:** if you indexed more than one folder of a repo, choose one with `--folder` in `ask.py` or `chat.py`.
-- **Newer code:** a downloaded repo is reused. Delete its folder in `repos/` and index it again to get the newest version.
+- **Several folders:** if you indexed more than one folder of a repo, choose one with `--folder` in `ask` or `chat`.
+- **Fixed version:** add `--commit <full hash>` to `index` to index an exact commit.
+- **Newer code:** a downloaded repo is reused. Delete its folder in `data/repos/` and index it again to get the newest version.
 - **Safety:** the code of a repo is only read as text. It is never run, imported or installed.
 
 What to expect:
 
-- **The scores do not apply.** Everything in [RESULTS.md](RESULTS.md) was measured only on the scikit-learn test set.
+- **The scores do not apply.** Everything in [RESULTS.md](eval/RESULTS.md) was measured only on the scikit-learn test set.
   How good the answers are for other repos has not been measured.
 - **Only public Python repos on GitHub are supported.** Private repos and other languages are not.
 - **Not everything is indexed.** Tests, build folders and code outside functions and classes are skipped.
@@ -97,10 +108,12 @@ What to expect:
 
 ## How it works
 
-1. **[index.py](index.py)** splits the Python files in `sklearn/tree`, or in another repo, into chunks of at most 60 lines, turns each chunk
+1. **[index.py](src/ask_repo/index.py)** splits the Python files in `sklearn/tree`, or in another repo, into chunks of at most 60 lines, turns each chunk
    into a vector with `bge-m3` and stores it in ChromaDB.
-2. **[ask.py](ask.py)** finds the 10 chunks that best match the question and lets `qwen3.5:4b` answer with them.
-3. **[evaluate.py](evaluate.py)** asks all [test questions](tests/questions.json) with one prompt version. Every version
+2. **[search.py](src/ask_repo/search.py)** finds the 10 chunks that best match the question. With `--reranker`, it
+   chooses the best 5 out of 20 instead.
+3. **[answer.py](src/ask_repo/answer.py)** lets `qwen3.5:4b` answer with them.
+4. **[evaluate.py](eval/evaluate.py)** asks all [test questions](eval/questions.json) with one prompt version. Every version
    gets the same chunks, so only the prompt differs.
 
 ## Limitations
@@ -113,4 +126,4 @@ What to expect:
 ## Credits
 
 The indexed code is from [scikit-learn](https://github.com/scikit-learn/scikit-learn) (BSD 3-Clause license). It is
-downloaded during setup and is not part of this repository.
+downloaded to `data/repos/` during setup and is not part of this repository.

@@ -20,9 +20,9 @@ All three prompts got the same 5 chunks of code per question. To repeat this, ad
 
 | Prompt | Correct | Correct citations | Refused | Supported | Cited lines were retrieved |
 |---|---|---|---|---|---|
-| [v1](prompts/v1.txt) | 8 of 8 | 4 of 8 | 3 of 4 | 6 of 12 | 8 of 8 |
-| [v2](prompts/v2.txt) | 7 of 8 | 5 of 8 | 3 of 4 | 8 of 12 | 9 of 11 |
-| [v3](prompts/v3.txt) | 7 of 8 | 5 of 8 | 4 of 4 | 8 of 12 | 8 of 9 |
+| [v1](../src/ask_repo/prompts/v1.txt) | 8 of 8 | 4 of 8 | 3 of 4 | 6 of 12 | 8 of 8 |
+| [v2](../src/ask_repo/prompts/v2.txt) | 7 of 8 | 5 of 8 | 3 of 4 | 8 of 12 | 9 of 11 |
+| [v3](../src/ask_repo/prompts/v3.txt) | 7 of 8 | 5 of 8 | 4 of 4 | 8 of 12 | 8 of 9 |
 
 ## Test 2: 5 or 10 chunks
 
@@ -44,9 +44,9 @@ All three prompts got the same 10 chunks of code per question.
 
 | Prompt | Correct | Correct citations | Refused | Supported | Cited lines were retrieved |
 |---|---|---|---|---|---|
-| [v3](prompts/v3.txt) | 8 of 8 | 6 of 8 | 4 of 4 | 7 of 12 | 6 of 8 |
-| [v4](prompts/v4.txt) | 8 of 8 | 7 of 8 | 4 of 4 | 9 of 12 | 9 of 9 |
-| [v5](prompts/v5.txt) | 8 of 8 | 7 of 8 | 4 of 4 | 9 of 12 | 9 of 10 |
+| [v3](../src/ask_repo/prompts/v3.txt) | 8 of 8 | 6 of 8 | 4 of 4 | 7 of 12 | 6 of 8 |
+| [v4](../src/ask_repo/prompts/v4.txt) | 8 of 8 | 7 of 8 | 4 of 4 | 9 of 12 | 9 of 9 |
+| [v5](../src/ask_repo/prompts/v5.txt) | 8 of 8 | 7 of 8 | 4 of 4 | 9 of 12 | 9 of 10 |
 
 ## Findings
 
@@ -77,7 +77,7 @@ All three prompts got the same 10 chunks of code per question.
 
 ## How it was measured
 
-The [test set](tests/questions.json) has 12 questions: 6 normal, 2 vague and 4 unanswerable. Every prompt version gets the
+The [test set](questions.json) has 12 questions: 6 normal, 2 vague and 4 unanswerable. Every prompt version gets the
 same saved chunks and the same model settings, with temperature 0.
 
 | Score | Meaning | How |
@@ -89,7 +89,7 @@ same saved chunks and the same model settings, with temperature 0.
 | Refused | Does the answer clearly say that the code does not contain it? | By reading |
 | Supported | Is every claim about the code backed by the retrieved chunks? True but not retrieved counts as unsupported | By reading |
 
-The full answers and scores are not in this repository yet. Only compare prompts that have the same `retrieval_id`.
+The full answers and scores are in [results/](results/). Only compare prompts that have the same `retrieval_id`.
 
 ## Limitations
 
