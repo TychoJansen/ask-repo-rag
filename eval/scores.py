@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from ask_repo.logger import logger
+from ask_repo.log import logger, setup_logging
 
 RESULTS = Path(__file__).resolve().parent / "results"
 
@@ -47,6 +47,7 @@ def has_correct_citations(answer: dict[str, Any]) -> bool | None:
     return answer.get("citations_correct")
 
 
+setup_logging()
 for file in sorted(RESULTS.glob("*.json")):
     result = json.loads(file.read_text(encoding="utf-8"))
     answers = result["answers"]

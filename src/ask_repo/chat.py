@@ -12,7 +12,7 @@ import ollama
 
 from ask_repo.answer import build_prompt, stream_answer
 from ask_repo.ask import add_options, show_sources, source_or_exit
-from ask_repo.logger import logger
+from ask_repo.log import logger, setup_logging
 from ask_repo.repo import Source
 from ask_repo.search import retrieve
 
@@ -49,6 +49,7 @@ def main() -> None:
     Raises:
         SystemExit: If the command line arguments are invalid or the repo is not indexed yet.
     """
+    setup_logging()
     parser = argparse.ArgumentParser(description="Chat about the code of a repo.")
     add_options(parser)
     args = parser.parse_args()

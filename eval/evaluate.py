@@ -16,7 +16,7 @@ from typing import Any
 
 from ask_repo.answer import build_prompt, generate, list_prompts
 from ask_repo.config import CHAT_MODEL, DATA, EMBED_MODEL, PROMPTS, RERANK_CANDIDATES, RERANK_TOP_K, RERANKERS, TOP_K
-from ask_repo.logger import logger
+from ask_repo.log import logger, setup_logging
 from ask_repo.repo import RepoError, Source, find_source, get_db
 from ask_repo.search import Chunk, retrieve
 
@@ -210,6 +210,7 @@ def main() -> None:
         ollama.ResponseError: If the model is not installed.
         ConnectionError: If Ollama is not running.
     """
+    setup_logging()
     parser = argparse.ArgumentParser(description="Test one prompt version on all questions.")
     parser.add_argument("--prompt", choices=list_prompts(), required=True)
     parser.add_argument(

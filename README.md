@@ -58,7 +58,7 @@ running, such as the database, the downloaded repos and `logs.log`, is stored in
 
 To add a prompt version, create a file such as `src/ask_repo/prompts/v6.txt`. `{question}` and `{code}` are filled in
 automatically. After a test, fill in the empty scores in the new file in `eval/results/`. `data/logs.log` shows every
-step, including the full prompts.
+step of the last run, including the full prompts. It is replaced every time you run a command.
 
 The settings, such as the models, the default repo and the number of chunks, are in
 [config.py](src/ask_repo/config.py).

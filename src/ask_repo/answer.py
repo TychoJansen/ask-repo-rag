@@ -9,7 +9,7 @@ from collections.abc import Iterator
 import ollama
 
 from ask_repo.config import CHAT_MODEL, CONTEXT_SIZE, PROMPTS, TEMPERATURE
-from ask_repo.logger import logger
+from ask_repo.log import logger
 from ask_repo.search import Chunk
 
 

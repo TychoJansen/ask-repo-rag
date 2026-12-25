@@ -15,7 +15,7 @@ from typing import Any
 import ollama
 
 from ask_repo.config import DATABASE, EMBED_MODEL, MAX_CHUNKS, MAX_LINES
-from ask_repo.logger import logger
+from ask_repo.log import logger, setup_logging
 from ask_repo.repo import RepoError, clone_repo, find_folder, get_collection_name, get_commit, get_db, parse_url
 
 FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
@@ -231,6 +231,7 @@ def main() -> None:
         ollama.ResponseError: If the model is not installed.
         ConnectionError: If Ollama is not running.
     """
+    setup_logging()
     parser = argparse.ArgumentParser(description="Index the Python code of a repo.")
     parser.add_argument("url", help="a public GitHub repo, such as https://github.com/owner/repo")
     parser.add_argument("--folder", default=".", help="only index this folder of the repo")

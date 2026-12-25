@@ -5,6 +5,8 @@ How to run:
 """
 
 import json
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -22,11 +24,26 @@ from ask_repo.config import (
     RERANKERS,
     TOP_K,
 )
-from ask_repo.logger import logger
+from ask_repo.log import logger, setup_logging
 from ask_repo.repo import RepoError, find_source, list_sources
 from ask_repo.search import retrieve
 
-app = FastAPI(title="Ask Repo")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Start a new log file when the server starts.
+
+    Args:
+        app: The web app.
+
+    Yields:
+        Nothing; the server runs while this waits.
+    """
+    setup_logging()
+    yield
+
+
+app = FastAPI(title="Ask Repo", lifespan=lifespan)
 STATIC = Path(__file__).parent / "static"
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 

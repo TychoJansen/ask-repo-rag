@@ -16,7 +16,7 @@ from urllib.parse import quote
 import chromadb
 
 from ask_repo.config import DATABASE, DEFAULT_FOLDER, DEFAULT_REPO, REPOS
-from ask_repo.logger import logger
+from ask_repo.log import logger
 
 GITHUB_URL = re.compile(r"https://github\.com/([A-Za-z0-9][A-Za-z0-9-]*)/([A-Za-z0-9._-]+?)(?:\.git)?/?")
 COMMIT = re.compile(r"[0-9a-f]{40}")

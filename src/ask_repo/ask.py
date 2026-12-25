@@ -10,7 +10,7 @@ import argparse
 
 from ask_repo.answer import build_prompt, generate, list_prompts
 from ask_repo.config import DEFAULT_PROMPT, RERANKERS
-from ask_repo.logger import logger
+from ask_repo.log import logger, setup_logging
 from ask_repo.repo import RepoError, Source, find_source
 from ask_repo.search import Chunk, retrieve
 
@@ -68,6 +68,7 @@ def main() -> None:
         ollama.ResponseError: If the model is not installed.
         ConnectionError: If Ollama is not running.
     """
+    setup_logging()
     parser = argparse.ArgumentParser(description="Ask a question about the code of a repo.")
     add_options(parser)
     parser.add_argument("question", nargs="+")

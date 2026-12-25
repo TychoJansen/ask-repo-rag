@@ -17,7 +17,7 @@ from onnxruntime import InferenceSession
 from tokenizers import CompiledTokenizer, Tokenizer, Truncation
 
 from ask_repo.config import EMBED_MODEL, RERANK_CANDIDATES, RERANK_TOP_K, RERANKERS, TOP_K
-from ask_repo.logger import logger
+from ask_repo.log import logger
 from ask_repo.repo import get_db
 
 # The full model: the compressed version of gte is faster, but chose worse chunks for the test set
