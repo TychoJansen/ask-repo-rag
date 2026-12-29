@@ -4,6 +4,7 @@ How to run:
     uv run eval/evaluate.py --prompt v5
     uv run eval/evaluate.py --prompt v5 --chunks 5
     uv run eval/evaluate.py --prompt v5 --reranker gte
+    uv run eval/evaluate.py --prompt v5 --chunks 5 --unique
 """
 
 import argparse
@@ -15,7 +16,18 @@ from pathlib import Path
 from typing import Any
 
 from ask_repo.answer import build_prompt, generate, list_prompts
-from ask_repo.config import CHAT_MODEL, DATA, EMBED_MODEL, PROMPTS, RERANK_CANDIDATES, RERANK_TOP_K, RERANKERS, TOP_K
+from ask_repo.config import (
+    CHAT_MODEL,
+    DATA,
+    EMBED_MODEL,
+    MAX_REPEATED,
+    PROMPTS,
+    RERANK_CANDIDATES,
+    RERANK_TOP_K,
+    RERANKERS,
+    TOP_K,
+    UNIQUE_CANDIDATES,
+)
 from ask_repo.log import logger, setup_logging
 from ask_repo.repo import RepoError, Source, find_source, get_db
 from ask_repo.search import Chunk, retrieve
@@ -62,7 +74,11 @@ def find_test_source() -> Source:
 
 
 def create_retrieval_id(
-    collection_name: str, questions: list[dict[str, Any]], chunk_count: int, reranker: str | None = None
+    collection_name: str,
+    questions: list[dict[str, Any]],
+    chunk_count: int,
+    reranker: str | None = None,
+    unique: bool = False,
 ) -> str:
     """Create a code that changes when the index, the questions or the search settings change.
 
@@ -71,6 +87,7 @@ def create_retrieval_id(
         questions: The test questions.
         chunk_count: How many chunks to retrieve per question.
         reranker: The reranker to use, or None.
+        unique: Whether to skip chunks that mostly repeat a better match.
 
     Returns:
         A code of 12 characters.
@@ -80,13 +97,20 @@ def create_retrieval_id(
     """
     index = get_db().get_collection(collection_name).get(include=["documents", "embeddings"])
     content = [questions, EMBED_MODEL, chunk_count, index["ids"], index["documents"], index["embeddings"].tolist()]
-    if reranker:  # without a reranker, the code stays the same as in older results
+    # Without these options, the code stays the same as in older results
+    if reranker:
         content += [RERANKERS[reranker], RERANK_CANDIDATES]
+    if unique:
+        content += [UNIQUE_CANDIDATES, MAX_REPEATED]
     return hashlib.sha256(json.dumps(content).encode("utf-8")).hexdigest()[:12]
 
 
 def get_chunks_per_question(
-    collection_name: str, questions: list[dict[str, Any]], chunk_count: int, reranker: str | None = None
+    collection_name: str,
+    questions: list[dict[str, Any]],
+    chunk_count: int,
+    reranker: str | None = None,
+    unique: bool = False,
 ) -> tuple[str, dict[str, list[Chunk]]]:
     """Get the chunks from the cache if possible, so every prompt version gets identical code.
 
@@ -95,6 +119,7 @@ def get_chunks_per_question(
         questions: The test questions.
         chunk_count: How many chunks to retrieve per question.
         reranker: The reranker to use, or None.
+        unique: Whether to skip chunks that mostly repeat a better match.
 
     Returns:
         The retrieval id, and the chunks for each question id.
@@ -104,8 +129,9 @@ def get_chunks_per_question(
         ollama.ResponseError: If the model is not installed.
         ConnectionError: If Ollama is not running.
     """
-    current = create_retrieval_id(collection_name, questions, chunk_count, reranker)
-    file = CACHE / (f"retrieval_{chunk_count}_{reranker}.json" if reranker else f"retrieval_{chunk_count}.json")
+    current = create_retrieval_id(collection_name, questions, chunk_count, reranker, unique)
+    options = (f"_{reranker}" if reranker else "") + ("_unique" if unique else "")
+    file = CACHE / f"retrieval_{chunk_count}{options}.json"
     if file.exists():
         cache = json.loads(file.read_text(encoding="utf-8"))
         if cache["retrieval_id"] == current:
@@ -115,7 +141,7 @@ def get_chunks_per_question(
             return current, chunks
 
     logger.info("Index or questions are new or changed: retrieving again (%s)", current)
-    chunks = {q["id"]: retrieve(q["question"], collection_name, reranker, chunk_count) for q in questions}
+    chunks = {q["id"]: retrieve(q["question"], collection_name, reranker, chunk_count, unique) for q in questions}
     saved = {id: [[c.text, c.metadata] for c in found] for id, found in chunks.items()}
     CACHE.mkdir(parents=True, exist_ok=True)
     file.write_text(json.dumps({"retrieval_id": current, "chunks": saved}, indent=2), encoding="utf-8")
@@ -217,6 +243,7 @@ def main() -> None:
         "--chunks", type=int, help=f"chunks per question (default: {TOP_K}, or {RERANK_TOP_K} with a reranker)"
     )
     parser.add_argument("--reranker", choices=RERANKERS, help="sort the found chunks again with this model")
+    parser.add_argument("--unique", action="store_true", help="skip chunks that mostly repeat a better match")
     args = parser.parse_args()
     version = args.prompt
     chunk_count = args.chunks or (RERANK_TOP_K if args.reranker else TOP_K)
@@ -224,7 +251,7 @@ def main() -> None:
     source = find_test_source()
     questions = json.loads(QUESTIONS.read_text(encoding="utf-8"))
     retrieval_id, chunks_per_question = get_chunks_per_question(
-        source.collection, questions, chunk_count, args.reranker
+        source.collection, questions, chunk_count, args.reranker, args.unique
     )
 
     answers = []
@@ -256,6 +283,7 @@ def main() -> None:
     RESULTS.mkdir(exist_ok=True)
     # The time in the name prevents a new run from overwriting scores filled in by hand
     setup = f"{version}_{chunk_count}-chunks" + (f"_{args.reranker}" if args.reranker else "")
+    setup += "_unique" if args.unique else ""
     file = RESULTS / f"{setup}_{now:%Y-%m-%d_%H%M%S}.json"
     file.write_text(
         json.dumps(
@@ -264,6 +292,7 @@ def main() -> None:
                 "prompt_text": (PROMPTS / f"{version}.txt").read_text(encoding="utf-8"),
                 "chat_model": CHAT_MODEL,
                 "reranker": args.reranker,
+                "unique": args.unique,
                 "retrieval_id": retrieval_id,
                 "date": now.isoformat(timespec="seconds"),
                 "answers": answers,

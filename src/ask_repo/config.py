@@ -19,6 +19,10 @@ DEFAULT_PROMPT = "v5"  # used if no --prompt is given
 TOP_K = 10  # chunks per question
 MAX_LINES = 60  # longer pieces of code are split up; after changing this, run index.py again
 
+# Skipping chunks that mostly repeat a better match, only used with --unique
+UNIQUE_CANDIDATES = 50  # chunks that the first search passes on, so enough are left after skipping
+MAX_REPEATED = 0.5  # skip a chunk if at least this part of its lines was already in the chosen chunks
+
 # Reranking, only used with --reranker
 RERANK_CANDIDATES = 20  # chunks that the first search passes on to the reranker
 RERANK_TOP_K = 5  # chunks that are left after reranking

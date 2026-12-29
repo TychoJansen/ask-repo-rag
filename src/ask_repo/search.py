@@ -16,13 +16,22 @@ from huggingface_hub import hf_hub_download
 from onnxruntime import InferenceSession
 from tokenizers import CompiledTokenizer, Tokenizer, Truncation
 
-from ask_repo.config import EMBED_MODEL, RERANK_CANDIDATES, RERANK_TOP_K, RERANKERS, TOP_K
+from ask_repo.config import (
+    EMBED_MODEL,
+    MAX_REPEATED,
+    RERANK_CANDIDATES,
+    RERANK_TOP_K,
+    RERANKERS,
+    TOP_K,
+    UNIQUE_CANDIDATES,
+)
 from ask_repo.log import logger
 from ask_repo.repo import get_db
 
 # The full model: the compressed version of gte is faster, but chose worse chunks for the test set
 MODEL_FILE = "onnx/model.onnx"
 LINE_NUMBER = re.compile(r"^\d+: ", re.MULTILINE)
+MIN_LINE_LENGTH = 20  # shorter lines, such as "return self", are often the same by chance
 
 
 @dataclass(frozen=True)
@@ -154,8 +163,34 @@ def rerank(name: str, question: str, chunks: list[Chunk]) -> list[Chunk]:
     return [chunk for _, chunk in ranking]
 
 
+def skip_repeats(chunks: list[Chunk]) -> list[Chunk]:
+    """Skip chunks that mostly repeat better matches, such as documentation that several classes share.
+
+    Args:
+        chunks: The chunks, best match first.
+
+    Returns:
+        The chunks that add something new, in the same order.
+    """
+    kept = []
+    seen: set[str] = set()
+    for chunk in chunks:
+        lines = {line.strip() for line in LINE_NUMBER.sub("", chunk.text).split("\n")}
+        lines = {line for line in lines if len(line) > MIN_LINE_LENGTH}
+        if lines and len(lines & seen) / len(lines) >= MAX_REPEATED:
+            logger.debug("Skipped %s: %d of %d lines are repeated", chunk.location, len(lines & seen), len(lines))
+            continue
+        kept.append(chunk)
+        seen |= lines
+    return kept
+
+
 def retrieve(
-    question: str, collection_name: str, reranker: str | None = None, chunk_count: int | None = None
+    question: str,
+    collection_name: str,
+    reranker: str | None = None,
+    chunk_count: int | None = None,
+    unique: bool = False,
 ) -> list[Chunk]:
     """Find the chunks that best match the question.
 
@@ -164,6 +199,7 @@ def retrieve(
         collection_name: The Chroma collection to search in.
         reranker: The reranker that makes the final choice, or None to only use the first search.
         chunk_count: How many chunks to return, or None for the default in config.py.
+        unique: Whether to skip chunks that mostly repeat a better match.
 
     Returns:
         The chunks, best match first.
@@ -175,7 +211,8 @@ def retrieve(
     """
     if chunk_count is None:
         chunk_count = RERANK_TOP_K if reranker else TOP_K
-    search_count = max(RERANK_CANDIDATES, chunk_count) if reranker else chunk_count
+    candidate_count = max(RERANK_CANDIDATES, chunk_count) if reranker else chunk_count
+    search_count = max(UNIQUE_CANDIDATES, candidate_count) if unique else candidate_count
     logger.debug("Searching the %d best chunks with %s", search_count, EMBED_MODEL)
     vector = ollama.embed(model=EMBED_MODEL, input=question)["embeddings"][0]
     collection = get_db().get_collection(collection_name)
@@ -183,4 +220,6 @@ def retrieve(
     for chunk_id, distance in zip(result["ids"][0], result["distances"][0]):
         logger.debug("Found %s (distance %.3f)", chunk_id, distance)
     chunks = [Chunk.from_index(text, m) for text, m in zip(result["documents"][0], result["metadatas"][0])]
+    if unique:
+        chunks = skip_repeats(chunks)[:candidate_count]
     return rerank(reranker, question, chunks)[:chunk_count] if reranker else chunks

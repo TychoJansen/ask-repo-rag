@@ -54,6 +54,7 @@ running, such as the database, the downloaded repos and `logs.log`, is stored in
 | Test a prompt version | `uv run eval/evaluate.py --prompt v5` |
 | Test with another number of chunks | `uv run eval/evaluate.py --prompt v5 --chunks 5` |
 | Test with a reranker | `uv run eval/evaluate.py --prompt v5 --reranker gte` |
+| Test without repeated chunks | `uv run eval/evaluate.py --prompt v5 --chunks 5 --unique` |
 | Add up the scores | `uv run eval/scores.py` |
 
 To add a prompt version, create a file such as `src/ask_repo/prompts/v6.txt`. `{question}` and `{code}` are filled in
