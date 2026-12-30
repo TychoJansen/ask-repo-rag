@@ -1,5 +1,6 @@
 const sourceSelect = document.querySelector("#source");
 const promptSelect = document.querySelector("#prompt");
+const searchSelect = document.querySelector("#search");
 const rerankerSelect = document.querySelector("#reranker");
 const sourceDetail = document.querySelector("#source-detail");
 const form = document.querySelector("#question-form");
@@ -42,6 +43,9 @@ async function loadSettings() {
     }
     for (const prompt of settings.prompts) promptSelect.add(new Option(prompt, prompt));
     promptSelect.value = settings.default_prompt;
+    for (const search of settings.searches) searchSelect.add(new Option(search, search));
+    searchSelect.value = settings.default_search;
+    searchSelect.disabled = false;
     rerankerSelect.add(new Option(`None · ${settings.top_k} chunks`, ""));
     for (const name of settings.rerankers) {
       rerankerSelect.add(new Option(`${name} · best ${settings.rerank_top_k} of ${settings.rerank_candidates}`, name));
@@ -93,6 +97,7 @@ form.addEventListener("submit", async (event) => {
   submit.disabled = true;
   sourceSelect.disabled = true;
   promptSelect.disabled = true;
+  searchSelect.disabled = true;
   rerankerSelect.disabled = true;
   message.textContent = "";
   answer.textContent = "";
@@ -108,6 +113,7 @@ form.addEventListener("submit", async (event) => {
         question,
         collection: sourceSelect.value,
         prompt: promptSelect.value,
+        search: searchSelect.value,
         reranker: rerankerSelect.value || null,
       }),
     });
@@ -151,6 +157,7 @@ form.addEventListener("submit", async (event) => {
     submit.disabled = false;
     sourceSelect.disabled = false;
     promptSelect.disabled = false;
+    searchSelect.disabled = false;
     rerankerSelect.disabled = false;
   }
 });

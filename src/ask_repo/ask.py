@@ -4,12 +4,13 @@ How to run:
     uv run -m ask_repo.ask "your question"
     uv run -m ask_repo.ask --repo owner/repo "your question"
     uv run -m ask_repo.ask --reranker gte "your question"
+    uv run -m ask_repo.ask --search hybrid "your question"
 """
 
 import argparse
 
 from ask_repo.answer import build_prompt, generate, list_prompts
-from ask_repo.config import DEFAULT_PROMPT, RERANKERS
+from ask_repo.config import DEFAULT_PROMPT, DEFAULT_SEARCH, RERANKERS, SEARCHES
 from ask_repo.log import logger, setup_logging
 from ask_repo.repo import RepoError, Source, find_source
 from ask_repo.search import Chunk, retrieve
@@ -26,6 +27,12 @@ def add_options(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument("--repo", help="an indexed repo as owner/repo (default: DEFAULT_REPO in config.py)")
     parser.add_argument("--folder", help="the indexed folder, if there are several")
+    parser.add_argument(
+        "--search",
+        choices=SEARCHES,
+        default=DEFAULT_SEARCH,
+        help="hybrid also looks for the same words (default: %(default)s)",
+    )
     parser.add_argument("--reranker", choices=RERANKERS, help="sort the found chunks again with this model")
 
 
@@ -77,7 +84,7 @@ def main() -> None:
     source = source_or_exit(args)
 
     logger.info("QUESTION (prompt %s)\n%s", args.prompt, question)
-    chunks = retrieve(question, source.collection, args.reranker)
+    chunks = retrieve(question, source.collection, args.reranker, search=args.search)
     show_sources(chunks, source)
 
     answer = generate(build_prompt(args.prompt, question, chunks))

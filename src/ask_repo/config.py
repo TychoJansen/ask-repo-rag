@@ -16,12 +16,26 @@ CONTEXT_SIZE = 16384  # maximum number of tokens for the prompt and answer toget
 DEFAULT_PROMPT = "v5"  # used if no --prompt is given
 
 # Search
+SEARCHES = ("embeddings", "hybrid")
+DEFAULT_SEARCH = "embeddings"
 TOP_K = 10  # chunks per question
 MAX_LINES = 60  # longer pieces of code are split up; after changing this, run index.py again
 
 # Skipping chunks that mostly repeat a better match, only used with --unique
 UNIQUE_CANDIDATES = 50  # chunks that the first search passes on, so enough are left after skipping
 MAX_REPEATED = 0.5  # skip a chunk if at least this part of its lines was already in the chosen chunks
+
+# Hybrid search, which combines the embedding search with a search for the same words
+HYBRID_CANDIDATES = 20  # chunks that each of the two searches finds, or more if more are needed
+RRF_K = 60  # a higher number makes the difference between place 1 and place 10 smaller
+# Words that say little about the topic: the standard English list of Lucene, plus question words and pronouns
+COMMON_WORDS = frozenset(
+    """
+    a an and are as at be but by for if in into is it no not of on or such that the their then there these they this
+    to was will with
+    how what when where which who why can did do does i me my we you your
+    """.split()
+)
 
 # Reranking, only used with --reranker
 RERANK_CANDIDATES = 20  # chunks that the first search passes on to the reranker

@@ -53,9 +53,12 @@ running, such as the database, the downloaded repos and `logs.log`, is stored in
 | Ask one question | `uv run -m ask_repo.ask "your question"` |
 | Test a prompt version | `uv run eval/evaluate.py --prompt v5` |
 | Test with another number of chunks | `uv run eval/evaluate.py --prompt v5 --chunks 5` |
+| Test with hybrid search | `uv run eval/evaluate.py --prompt v5 --search hybrid` |
+| Only measure the search | `uv run eval/evaluate.py --retrieval-only --search hybrid` |
 | Test with a reranker | `uv run eval/evaluate.py --prompt v5 --reranker gte` |
 | Test without repeated chunks | `uv run eval/evaluate.py --prompt v5 --chunks 5 --unique` |
 | Add up the scores | `uv run eval/scores.py` |
+| Run the unit tests | `uv run pytest` |
 
 To add a prompt version, create a file such as `src/ask_repo/prompts/v6.txt`. `{question}` and `{code}` are filled in
 automatically. After a test, fill in the empty scores in the new file in `eval/results/`. `data/logs.log` shows every
@@ -63,6 +66,18 @@ step of the last run, including the full prompts. It is replaced every time you 
 
 The settings, such as the models, the default repo and the number of chunks, are in
 [config.py](src/ask_repo/config.py).
+
+### Hybrid search
+
+Add `--search hybrid` to `ask`, `chat` or `evaluate.py`, or choose it in the web app. By default, only the embedding
+search is used, which compares the meaning of the question and the code. Hybrid search is an experiment that adds
+[BM25](https://en.wikipedia.org/wiki/Okapi_BM25), which looks for the same words:
+
+1. Both searches find 20 chunks. BM25 splits names, so "max features" also matches `max_features` and `maxFeatures`.
+2. The two lists are merged with Reciprocal Rank Fusion: a chunk gets `1 / (60 + place)` points for each list it is in.
+3. The 10 chunks with the most points are used, or the best 20 go to the reranker.
+
+It uses the existing index, so you do not have to index again.
 
 ### Reranker
 
@@ -111,8 +126,8 @@ What to expect:
 
 1. **[index.py](src/ask_repo/index.py)** splits the Python files in `sklearn/tree`, or in another repo, into chunks of at most 60 lines, turns each chunk
    into a vector with `bge-m3` and stores it in ChromaDB.
-2. **[search.py](src/ask_repo/search.py)** finds the 10 chunks that best match the question. With `--reranker`, it
-   chooses the best 5 out of 20 instead.
+2. **[search.py](src/ask_repo/search.py)** finds the 10 chunks that best match the question. With `--search hybrid`,
+   it also looks for the same words. With `--reranker`, it chooses the best 5 out of 20 instead.
 3. **[answer.py](src/ask_repo/answer.py)** lets `qwen3.5:4b` answer with them.
 4. **[evaluate.py](eval/evaluate.py)** asks all [test questions](eval/questions.json) with one prompt version. Every version
    gets the same chunks, so only the prompt differs.

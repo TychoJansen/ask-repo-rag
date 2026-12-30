@@ -5,6 +5,8 @@ How to run:
     uv run eval/evaluate.py --prompt v5 --chunks 5
     uv run eval/evaluate.py --prompt v5 --reranker gte
     uv run eval/evaluate.py --prompt v5 --chunks 5 --unique
+    uv run eval/evaluate.py --prompt v5 --search hybrid
+    uv run eval/evaluate.py --retrieval-only --search hybrid
 """
 
 import argparse
@@ -18,13 +20,18 @@ from typing import Any
 from ask_repo.answer import build_prompt, generate, list_prompts
 from ask_repo.config import (
     CHAT_MODEL,
+    COMMON_WORDS,
     DATA,
+    DEFAULT_SEARCH,
     EMBED_MODEL,
+    HYBRID_CANDIDATES,
     MAX_REPEATED,
     PROMPTS,
     RERANK_CANDIDATES,
     RERANK_TOP_K,
     RERANKERS,
+    RRF_K,
+    SEARCHES,
     TOP_K,
     UNIQUE_CANDIDATES,
 )
@@ -36,6 +43,9 @@ EVAL = Path(__file__).resolve().parent
 QUESTIONS = EVAL / "questions.json"
 RESULTS = EVAL / "results"
 CACHE = DATA / "cache"
+
+# Everything that changes what hybrid search finds, so it is part of the retrieval id and the results file
+HYBRID_SETTINGS = {"candidates": HYBRID_CANDIDATES, "rrf_k": RRF_K, "common_words": " ".join(sorted(COMMON_WORDS))}
 
 # The test questions depend on the line numbers of this exact code
 TEST_REPO = "scikit-learn/scikit-learn"
@@ -73,12 +83,29 @@ def find_test_source() -> Source:
     return source
 
 
+def name_options(search: str, reranker: str | None, unique: bool) -> str:
+    """Create the part of a file name that shows which search options were used.
+
+    Args:
+        search: The first search, "embeddings" or "hybrid".
+        reranker: The reranker to use, or None.
+        unique: Whether to skip chunks that mostly repeat a better match.
+
+    Returns:
+        For example "_hybrid_gte", or an empty text without any options.
+    """
+    return (
+        ("_hybrid" if search == "hybrid" else "") + (f"_{reranker}" if reranker else "") + ("_unique" if unique else "")
+    )
+
+
 def create_retrieval_id(
     collection_name: str,
     questions: list[dict[str, Any]],
     chunk_count: int,
     reranker: str | None = None,
     unique: bool = False,
+    search: str = DEFAULT_SEARCH,
 ) -> str:
     """Create a code that changes when the index, the questions or the search settings change.
 
@@ -88,6 +115,7 @@ def create_retrieval_id(
         chunk_count: How many chunks to retrieve per question.
         reranker: The reranker to use, or None.
         unique: Whether to skip chunks that mostly repeat a better match.
+        search: The first search, "embeddings" or "hybrid".
 
     Returns:
         A code of 12 characters.
@@ -102,6 +130,8 @@ def create_retrieval_id(
         content += [RERANKERS[reranker], RERANK_CANDIDATES]
     if unique:
         content += [UNIQUE_CANDIDATES, MAX_REPEATED]
+    if search == "hybrid":
+        content += [HYBRID_SETTINGS]
     return hashlib.sha256(json.dumps(content).encode("utf-8")).hexdigest()[:12]
 
 
@@ -111,6 +141,7 @@ def get_chunks_per_question(
     chunk_count: int,
     reranker: str | None = None,
     unique: bool = False,
+    search: str = DEFAULT_SEARCH,
 ) -> tuple[str, dict[str, list[Chunk]]]:
     """Get the chunks from the cache if possible, so every prompt version gets identical code.
 
@@ -120,6 +151,7 @@ def get_chunks_per_question(
         chunk_count: How many chunks to retrieve per question.
         reranker: The reranker to use, or None.
         unique: Whether to skip chunks that mostly repeat a better match.
+        search: The first search, "embeddings" or "hybrid".
 
     Returns:
         The retrieval id, and the chunks for each question id.
@@ -129,9 +161,8 @@ def get_chunks_per_question(
         ollama.ResponseError: If the model is not installed.
         ConnectionError: If Ollama is not running.
     """
-    current = create_retrieval_id(collection_name, questions, chunk_count, reranker, unique)
-    options = (f"_{reranker}" if reranker else "") + ("_unique" if unique else "")
-    file = CACHE / f"retrieval_{chunk_count}{options}.json"
+    current = create_retrieval_id(collection_name, questions, chunk_count, reranker, unique, search)
+    file = CACHE / f"retrieval_{chunk_count}{name_options(search, reranker, unique)}.json"
     if file.exists():
         cache = json.loads(file.read_text(encoding="utf-8"))
         if cache["retrieval_id"] == current:
@@ -141,7 +172,9 @@ def get_chunks_per_question(
             return current, chunks
 
     logger.info("Index or questions are new or changed: retrieving again (%s)", current)
-    chunks = {q["id"]: retrieve(q["question"], collection_name, reranker, chunk_count, unique) for q in questions}
+    chunks = {
+        q["id"]: retrieve(q["question"], collection_name, reranker, chunk_count, unique, search) for q in questions
+    }
     saved = {id: [[c.text, c.metadata] for c in found] for id, found in chunks.items()}
     CACHE.mkdir(parents=True, exist_ok=True)
     file.write_text(json.dumps({"retrieval_id": current, "chunks": saved}, indent=2), encoding="utf-8")
@@ -180,6 +213,27 @@ def calculate_recall(expected: list[dict[str, Any]], chunks: list[Chunk]) -> flo
     wanted = {(e["file"], n) for e in expected for n in range(e["start"], e["end"] + 1)}
     retrieved = {(c.path, n) for c in chunks for n in c.lines}
     return round(len(wanted & retrieved) / len(wanted), 2)
+
+
+def show_recall(questions: list[dict[str, Any]], chunks_per_question: dict[str, list[Chunk]], chunk_count: int) -> None:
+    """Show which part of the expected lines was retrieved, for every answerable question and on average.
+
+    Args:
+        questions: The test questions.
+        chunks_per_question: The retrieved chunks for each question id.
+        chunk_count: How many chunks were retrieved per question.
+    """
+    logger.info("\nRETRIEVAL (same for every prompt version)")
+    hits, recalls = [], []
+    for q in questions:
+        if not q["expected"]:
+            continue
+        chunks = chunks_per_question[q["id"]]
+        hits.append(found_expected_lines(q["expected"], chunks))
+        recalls.append(calculate_recall(q["expected"], chunks))
+        logger.info("- %s: %s, recall %.2f", q["id"], "hit" if hits[-1] else "miss", recalls[-1])
+    logger.info("Expected lines found: %d of %d", sum(hits), len(hits))
+    logger.info("Average recall@%d: %.2f", chunk_count, sum(recalls) / len(recalls))
 
 
 def find_cited_lines(answer: str) -> list[tuple[int, int]]:
@@ -238,21 +292,35 @@ def main() -> None:
     """
     setup_logging()
     parser = argparse.ArgumentParser(description="Test one prompt version on all questions.")
-    parser.add_argument("--prompt", choices=list_prompts(), required=True)
+    parser.add_argument("--prompt", choices=list_prompts(), help="required, except with --retrieval-only")
+    parser.add_argument(
+        "--retrieval-only", action="store_true", help="only show the recall, without asking the chat model"
+    )
     parser.add_argument(
         "--chunks", type=int, help=f"chunks per question (default: {TOP_K}, or {RERANK_TOP_K} with a reranker)"
+    )
+    parser.add_argument(
+        "--search",
+        choices=SEARCHES,
+        default=DEFAULT_SEARCH,
+        help="hybrid also looks for the same words (default: %(default)s)",
     )
     parser.add_argument("--reranker", choices=RERANKERS, help="sort the found chunks again with this model")
     parser.add_argument("--unique", action="store_true", help="skip chunks that mostly repeat a better match")
     args = parser.parse_args()
+    if not args.prompt and not args.retrieval_only:
+        parser.error("--prompt is required, except with --retrieval-only")
     version = args.prompt
     chunk_count = args.chunks or (RERANK_TOP_K if args.reranker else TOP_K)
 
     source = find_test_source()
     questions = json.loads(QUESTIONS.read_text(encoding="utf-8"))
     retrieval_id, chunks_per_question = get_chunks_per_question(
-        source.collection, questions, chunk_count, args.reranker, args.unique
+        source.collection, questions, chunk_count, args.reranker, args.unique, args.search
     )
+    if args.retrieval_only:
+        show_recall(questions, chunks_per_question, chunk_count)
+        return
 
     answers = []
     for number, q in enumerate(questions, start=1):
@@ -282,9 +350,8 @@ def main() -> None:
     now = datetime.now()
     RESULTS.mkdir(exist_ok=True)
     # The time in the name prevents a new run from overwriting scores filled in by hand
-    setup = f"{version}_{chunk_count}-chunks" + (f"_{args.reranker}" if args.reranker else "")
-    setup += "_unique" if args.unique else ""
-    file = RESULTS / f"{setup}_{now:%Y-%m-%d_%H%M%S}.json"
+    options = name_options(args.search, args.reranker, args.unique)
+    file = RESULTS / f"{version}_{chunk_count}-chunks{options}_{now:%Y-%m-%d_%H%M%S}.json"
     file.write_text(
         json.dumps(
             {
@@ -293,6 +360,7 @@ def main() -> None:
                 "chat_model": CHAT_MODEL,
                 "reranker": args.reranker,
                 "unique": args.unique,
+                **({"hybrid": HYBRID_SETTINGS} if args.search == "hybrid" else {}),
                 "retrieval_id": retrieval_id,
                 "date": now.isoformat(timespec="seconds"),
                 "answers": answers,
@@ -304,14 +372,8 @@ def main() -> None:
         encoding="utf-8",
     )
 
-    answerable = [a for a in answers if a["retrieval_hit"] is not None]
     cited = [a for a in answers if a["cited_lines"]]
-    logger.info("\nRETRIEVAL (same for every prompt version)")
-    for a in answerable:
-        logger.info("- %s: %s, recall %.2f", a["id"], "hit" if a["retrieval_hit"] else "miss", a["retrieval_recall"])
-    logger.info("Expected lines found: %d of %d", sum(a["retrieval_hit"] for a in answerable), len(answerable))
-    average_recall = sum(a["retrieval_recall"] for a in answerable) / len(answerable)
-    logger.info("Average recall@%d: %.2f", chunk_count, average_recall)
+    show_recall(questions, chunks_per_question, chunk_count)
 
     logger.info("\nCITATIONS (prompt %s)", version)
     for a in cited:

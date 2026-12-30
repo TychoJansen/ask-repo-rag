@@ -18,10 +18,12 @@ from ask_repo.answer import build_prompt, list_prompts, stream_answer
 from ask_repo.config import (
     CHAT_MODEL,
     DEFAULT_PROMPT,
+    DEFAULT_SEARCH,
     EMBED_MODEL,
     RERANK_CANDIDATES,
     RERANK_TOP_K,
     RERANKERS,
+    SEARCHES,
     TOP_K,
 )
 from ask_repo.log import logger, setup_logging
@@ -56,12 +58,14 @@ class Question(BaseModel):
         collection: The index to search.
         prompt: The prompt version to use.
         reranker: The reranker to use, or None.
+        search: The first search, "embeddings" or "hybrid".
     """
 
     question: str = Field(min_length=1, max_length=4000)
     collection: str
     prompt: str = DEFAULT_PROMPT
     reranker: str | None = None
+    search: str = DEFAULT_SEARCH
 
 
 def default_collection() -> str | None:
@@ -88,10 +92,10 @@ def home() -> FileResponse:
 
 @app.get("/api/settings")
 def settings() -> dict:
-    """Return available sources, prompts, rerankers, and model settings.
+    """Return available sources, prompts, searches, rerankers, and model settings.
 
     Returns:
-        The source details, prompt names, rerankers, chunk counts, defaults, and model names.
+        The source details, prompt names, searches, rerankers, chunk counts, defaults, and model names.
     """
     return {
         "sources": [
@@ -107,6 +111,8 @@ def settings() -> dict:
         "prompts": list_prompts(),
         "default_prompt": DEFAULT_PROMPT,
         "default_collection": default_collection(),
+        "searches": list(SEARCHES),
+        "default_search": DEFAULT_SEARCH,
         "rerankers": list(RERANKERS),
         "top_k": TOP_K,
         "rerank_top_k": RERANK_TOP_K,
@@ -137,13 +143,14 @@ def ask(request: Question) -> StreamingResponse:
     """Stream an answer and its source references for a question.
 
     Args:
-        request: The question, index, prompt, and reranker to use.
+        request: The question, index, prompt, search, and reranker to use.
 
     Returns:
         A stream of newline-delimited JSON answer events.
 
     Raises:
-        HTTPException: If the question is blank, its index is unavailable, or its prompt or reranker is invalid.
+        HTTPException: If the question is blank, its index is unavailable, or its prompt, search, or
+            reranker is invalid.
     """
     question = request.question.strip()
     if not question:
@@ -153,12 +160,14 @@ def ask(request: Question) -> StreamingResponse:
         raise HTTPException(status_code=404, detail="This index is no longer available. Refresh the page.")
     if request.prompt not in list_prompts():
         raise HTTPException(status_code=400, detail="This prompt is not available. Refresh the page.")
+    if request.search not in SEARCHES:
+        raise HTTPException(status_code=400, detail="This search is not available. Refresh the page.")
     if request.reranker is not None and request.reranker not in RERANKERS:
         raise HTTPException(status_code=400, detail="This reranker is not available. Refresh the page.")
 
     def answer():
         try:
-            chunks = retrieve(question, source.collection, request.reranker)
+            chunks = retrieve(question, source.collection, request.reranker, search=request.search)
             references = [
                 {
                     "name": c.name,

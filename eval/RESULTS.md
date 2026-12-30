@@ -48,6 +48,52 @@ All three prompts got the same 10 chunks of code per question.
 | [v4](../src/ask_repo/prompts/v4.txt) | 8 of 8 | 7 of 8 | 4 of 4 | 9 of 12 | 9 of 9 |
 | [v5](../src/ask_repo/prompts/v5.txt) | 8 of 8 | 7 of 8 | 4 of 4 | 9 of 12 | 9 of 10 |
 
+## Test 4: embeddings or hybrid search
+
+[Hybrid search](../README.md#hybrid-search) adds BM25, which looks for the same words, to the embedding search. Its
+settings were chosen before measuring and not changed afterwards. To repeat this, run
+`uv run eval/evaluate.py --retrieval-only --search hybrid`, with `--chunks 5` or `--reranker gte` for the other rows.
+
+| | Embeddings | Hybrid |
+|---|---|---|
+| Average recall, 5 chunks | 0.51 | 0.51 |
+| Average recall, 10 chunks | 0.80 | 0.93 |
+| Average recall, best 5 of 20 with reranker `gte` | 0.58 | 0.61 |
+| Expected lines found, 5 chunks | 5 of 8 | 5 of 8 |
+| Expected lines found, 10 chunks | 7 of 8 | 8 of 8 |
+| Expected lines found, best 5 of 20 with reranker `gte` | 6 of 8 | 5 of 8 |
+
+Only 3 of the 8 answerable questions got a different recall, shown as embeddings → hybrid:
+
+| Question | 5 chunks | 10 chunks | `gte` |
+|---|---|---|---|
+| How can I print my tree as text? | 0.09 → 0.41 | 0.41 → 0.74 | 0.33 → 0.91 |
+| Why is my tree so big? | 0.00 → 0.67 | 0.00 → 0.67 | 0.33 → 0.00 |
+| Which columns matter most? | 1.00 → 0.00 | 1.00 → 1.00 | 0.00 → 0.00 |
+
+- **Print as text is a real gain.** "print" and "text" are rare words in this code, and BM25 found parts of `export_text`
+  that the embedding search did not have in its top 20.
+- **Tree so big is mostly luck.** "tree" is in all 110 chunks, so it says nothing about the topic. BM25 chose `_prune_tree`
+  because it is short and contains "tree" 17 times.
+- **Columns shows the weak side.** The code says "features" and not "columns", so BM25 did not find it. That moved the right
+  chunk from place 3 to place 9.
+
+The answers were compared with prompt v5 and 10 chunks. On average, 8 of the 10 chunks per question were the same.
+
+| | Embeddings | Hybrid |
+|---|---|---|
+| Correct | 8 of 8 | not scored yet |
+| Correct citations | 7 of 8 | not scored yet |
+| Refused | 4 of 4 | not scored yet |
+| Supported | 9 of 12 | not scored yet |
+| Cited lines were retrieved | 9 of 10 | 8 of 9 |
+
+- **Print as text:** with hybrid, the answer quotes the documentation of `export_text` with a usage example. With embeddings,
+  it quotes the last lines of the function itself.
+- **Tree so big:** both answers quote the same note about default values. Hybrid did not use `_prune_tree`, so the higher
+  recall made no difference here.
+- **Cited lines:** the one miss in both runs is a false alarm. The check reads "L2" in "minimizes the L2" as line 2.
+
 ## Findings
 
 1. **More chunks clearly improved the search.** Average recall went from 0.51 to 0.80. Correctness and citations each improved
@@ -64,6 +110,8 @@ All three prompts got the same 10 chunks of code per question.
    questions it still guesses which file it is in.
 7. **The general prompt works as well as the scikit-learn one.** v4 and v5 have the same scores. v5 did copy 10 of its 73
    lines with the wrong line number, all in one answer.
+8. **Hybrid search only clearly raised recall with 10 chunks.** It went from 0.80 to 0.93, but two thirds of that comes from
+   one lucky question. With 5 chunks it stayed at 0.51, and with `gte` it went from 0.58 to 0.61.
 
 ## Prompt log
 

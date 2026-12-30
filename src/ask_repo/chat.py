@@ -4,6 +4,7 @@ How to run:
     uv run -m ask_repo.chat
     uv run -m ask_repo.chat --repo owner/repo
     uv run -m ask_repo.chat --reranker gte
+    uv run -m ask_repo.chat --search hybrid
 """
 
 import argparse
@@ -17,7 +18,7 @@ from ask_repo.repo import Source
 from ask_repo.search import retrieve
 
 
-def answer_question(version: str, question: str, source: Source, reranker: str | None) -> None:
+def answer_question(version: str, question: str, source: Source, reranker: str | None, search: str) -> None:
     """Find code for one question and show the answer while it is being written.
 
     Args:
@@ -25,13 +26,14 @@ def answer_question(version: str, question: str, source: Source, reranker: str |
         question: The question to answer.
         source: The indexed code that the question is about.
         reranker: The reranker to use, or None.
+        search: The first search, "embeddings" or "hybrid".
 
     Raises:
         ollama.ResponseError: If a model is not installed.
         ConnectionError: If Ollama is not running.
     """
     logger.debug("Chat question (prompt %s, %s/%s): %s", version, source.owner, source.repo, question)
-    chunks = retrieve(question, source.collection, reranker)
+    chunks = retrieve(question, source.collection, reranker, search=search)
     show_sources(chunks, source)
     logger.info("\nANSWER (the first words can take a minute)")
 
@@ -64,7 +66,7 @@ def main() -> None:
             if not question:
                 continue
             try:
-                answer_question(args.prompt, question, source, args.reranker)
+                answer_question(args.prompt, question, source, args.reranker, args.search)
             except (ollama.ResponseError, ConnectionError) as error:
                 logger.error("Could not answer: %s", error)
     except (EOFError, KeyboardInterrupt):  # Ctrl+Z or Ctrl+C
